@@ -1,5 +1,8 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
-<title>Запуск новых товаров</title>
+<title>Запуск новых товаров · Шабиевы</title>
+<meta name="launch-project" content="Шабиевы">
+<meta name="launch-spreadsheet" content="1iJGYy-BPa85rwWdbtGZwbQJdnsTcyTjW9n5W2s2O8rk">
+<meta name="launch-google-client" content="">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap">
@@ -213,7 +216,19 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
           <button class="btn" id="launchNow" type="button">Сегодня</button>
         </div>
       </div>
-      <p class="note">Шабиевы · товары из этого браузера. Цветом отмечены дни с несколькими запусками.</p>
+      <p class="note" id="launchScope">Товары из этого браузера. Цветом отмечены дни с несколькими запусками.</p>
+      <div class="launch-toolbar">
+        <div class="launch-nav">
+          <button class="btn" id="launchConnect" type="button" hidden>Войти через Google</button>
+          <button class="btn" id="launchRefresh" type="button" hidden>Обновить</button>
+          <button class="btn" id="launchSync" type="button" hidden>Отправить сохранённые товары</button>
+        </div>
+        <span class="status" id="launchCloudStatus" role="status"></span>
+      </div>
+      <dialog id="launchDialog" class="card" style="width:min(1150px,96vw);max-width:96vw">
+        <form method="dialog"><button class="btn">Закрыть регламент</button></form>
+        <iframe id="launchPreview" title="Регламент товара" sandbox="allow-scripts" style="width:100%;height:72vh;border:0"></iframe>
+      </dialog>
       <div class="launch-scroll"><div class="launch-grid" id="launchGrid"></div></div>
       <h3>Без точной даты</h3>
       <div class="launch-unscheduled" id="launchUnscheduled"></div>
@@ -449,7 +464,7 @@ function renderInputs(){
 }
 function renderPhotos(){
   const p=P(), ro=!!view;
-  let h=p.photos.map((src,i)=>`<div class="ph ${i===0?'main':''}"><img src="${src}" alt="Фото ${i+1}" data-main="${i}">${ro?'':`<button type="button" data-del="${i}" aria-label="Удалить фото">×</button>`}</div>`).join('');
+  let h=p.photos.map((src,i)=>`<div class="ph ${i===0?'main':''}"><img src="${esc(src)}" alt="Фото ${i+1}" data-main="${i}">${ro?'':`<button type="button" data-del="${i}" aria-label="Удалить фото">×</button>`}</div>`).join('');
   if(!ro&&p.photos.length<8)h+=`<label class="addph">+ Фото<input type="file" id="phIn" accept="image/*" multiple></label>`;
   $('photos').innerHTML=h||'<span class="hint">Фото нет</span>';
   if(ro)return;
@@ -468,7 +483,7 @@ function renderPres(){
   const tot=c.rows.reduce((a,r)=>({o:a.o+r.o,rev:a.rev+r.rev,prof:a.prof+r.prof}),{o:0,rev:0,prof:0});
   const comp=p.comp.filter(r=>r[0]||r[1]);
   const kp=[['Цена'+(wb?' до СПП':''),rub(p.price)],...(wb?[['Цена для покупателя',rub(buyerPrice)]]:[]),['Себестоимость',rub(p.cost)],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа после планового ДРР',pct(c.marginAfter,1)],['Вложения на старте',rub(-c.start)],['Окупаемость',c.pb?c.pb+' мес.':'нет за 6 мес.'],['Выручка за 6 мес.',rub(tot.rev)],['Прибыль за 6 мес.',rub(tot.prof)]];
-  let h=`<div class="card"><div class="pres-hero"><div><div class="pres-main">${ph[0]?`<img src="${ph[0]}" alt="">`:'Добавьте фото на вкладке «Расчёт»'}</div>${ph.length>1?`<div class="pres-thumbs">${ph.slice(1,6).map(s=>`<img src="${s}" alt="">`).join('')}</div>`:''}</div>
+  let h=`<div class="card"><div class="pres-hero"><div><div class="pres-main">${ph[0]?`<img src="${esc(ph[0])}" alt="">`:'Добавьте фото на вкладке «Расчёт»'}</div>${ph.length>1?`<div class="pres-thumbs">${ph.slice(1,6).map(s=>`<img src="${esc(s)}" alt="">`).join('')}</div>`:''}</div>
     <div style="display:flex;flex-direction:column;gap:14px"><div class="note">${MPN[p.mp]}${p.cat?' · '+esc(p.cat):''}${p.start?' · запуск '+esc(p.start.split('-').reverse().join('.')):''}</div>
     <h2 class="big">${esc(p.name||'Новый товар')}</h2>
     <div class="verdict ${c.cls}"><div class="note">Решение</div><div class="v">${c.v}</div><div>${c.why}</div></div>
@@ -699,7 +714,7 @@ function renderProds(){
   $('prodSel').innerHTML=l.length?l.map(i=>`<option value="${i}" ${i===c?'selected':''}>${esc(S.products[i].name||'Новый товар')}</option>`).join(''):'<option>Нет товаров</option>';
   $('delProd').disabled=l.length<1;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mp===S.mp));
-  $('sub').textContent='Регламент запуска · Шабиевы · '+MPN[S.mp];
+  $('sub').textContent='Регламент запуска · '+workspaceProject+' · '+MPN[S.mp];
 }
 const EMPTY=mp=>({mp,name:'Новый товар',start:new Date().toISOString().slice(0,7),price:1000,cost:300,comm:mp==='WB'?25:30,extra:mp==='WB'?0:7,logi:mp==='WB'?100:110,tax:mp==='WB'?7:1,other:20,buy:mp==='WB'?90:94,launch:20000,
   months:[[50,25],[80,15],[100,12],[120,9],[140,8],[150,8]],keys:[['ключ 1','НЧ',10],['ключ 2','СЧ',15],['ключ 3','ВЧ',20]],revFact:'',days:{},niche:{now:0,ago:0,peak:'',cards:0},comp:[0,1,2,3,4].map(()=>['','',0,0,0,0]),history:[],id:Math.random().toString(36).slice(2,10),photos:[],cat:'',dl:0,dw:0,dh:0,whk:100,il:1,spp:mp==='WB'?25:0});
@@ -733,27 +748,191 @@ $('imp').addEventListener('change',async e=>{
     mark();all();$('st').textContent=`Из файла: добавлено ${add}, обновлено ${upd} товар(ов)`;
   }catch(err){$('st').textContent='Не получилось прочитать файл — нужен файл, скачанный кнопкой «Сохранить и скачать»';}
 });
+const workspaceMeta=name=>document.querySelector(`meta[name="launch-${name}"]`)?.content.trim()||'';
+const workspaceProject=workspaceMeta('project')||'Шабиевы';
+const workspaceSheet=workspaceMeta('spreadsheet');
+const workspaceClient=workspaceMeta('google-client');
+const workspaceBase='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(workspaceSheet)+'/values/';
+const workspaceRange='Запуски!';
+const workspaceKey=(project,id)=>JSON.stringify([project,String(id)]);
+const baselineKey=LS+':workspace:'+workspaceSheet+':'+workspaceProject;
+let workspaceBaseline=Object.create(null);
+try{Object.assign(workspaceBaseline,JSON.parse(localStorage.getItem(baselineKey)||'{}'));}catch(e){}
+let workspaceRows=new Map();
+let workspaceToken='';
+let workspaceBusy=false;
+
+function rememberWorkspace(key,revision){
+  workspaceBaseline[key]=revision;
+  try{localStorage.setItem(baselineKey,JSON.stringify(workspaceBaseline));}catch(e){}
+}
+function setWorkspaceControls(){
+  $('launchConnect').hidden=!workspaceClient||!workspaceSheet||!!workspaceToken;
+  $('launchRefresh').hidden=!workspaceToken;
+  $('launchSync').hidden=!workspaceToken;
+  $('launchScope').textContent=(workspaceToken?'Все проекты из Google Workspace.':'Товары из этого браузера.')+' Цветом отмечены дни с несколькими запусками.';
+}
+async function workspaceTask(task){
+  if(workspaceBusy)return;
+  workspaceBusy=true;
+  $('launchCloudStatus').textContent='Загрузка…';
+  try{
+    const status=await task();
+    $('launchCloudStatus').textContent=status||'Google Workspace подключён';
+  }catch(e){$('launchCloudStatus').textContent=e.message||'Не удалось обновить Google Workspace';}
+  finally{workspaceBusy=false;setWorkspaceControls();if(!$('launches').hidden)renderLaunches();}
+}
+async function workspaceRequest(range,init={},suffix=''){
+  const res=await fetch(workspaceBase+encodeURIComponent(workspaceRange+range)+suffix,{
+    ...init,headers:{Authorization:'Bearer '+workspaceToken,...init.headers}
+  });
+  if(res.status===401){
+    workspaceToken='';
+    workspaceRows.clear();
+    throw Error('Сеанс Google истёк. Войдите снова.');
+  }
+  if(res.status===403)throw Error('Проверьте доступ к таблице и разрешение Google Sheets.');
+  if(!res.ok)throw Error('Ошибка Google Sheets ('+res.status+').');
+  return res.json();
+}
+async function readWorkspace(){
+  const {values=[]}=await workspaceRequest('A2:H');
+  const next=new Map();
+  const revisions=new Set();
+  values.forEach(([project,id,name,mp,runDate,revision,parent],index)=>{
+    if(!project||!id||!revision||!['WB','Ozon'].includes(mp)||revisions.has(revision))return;
+    revisions.add(revision);
+    const key=workspaceKey(project,id);
+    const previous=next.get(key);
+    // A simultaneous save from the same base remains in the journal without replacing the accepted revision.
+    if((parent||'')!==(previous?.revision||''))return;
+    next.set(key,{key,project,revision,row:index+2,p:{id,name,mp,runDate}});
+  });
+  workspaceRows=next;
+}
+function collectLaunchItems(){
+  const items=new Map([...workspaceRows].map(([key,remote])=>[key,{key,project:remote.project,p:remote.p,remote}]));
+  for(const p of S.products){
+    const key=workspaceKey(workspaceProject,p.id);
+    const remote=workspaceRows.get(key);
+    if(!remote||remote.revision===workspaceBaseline[key])items.set(key,{key,project:workspaceProject,p});
+  }
+  return [...items.values()];
+}
+async function loadWorkspaceProduct(entry){
+  const {values=[]}=await workspaceRequest('I'+entry.row+':CB'+entry.row);
+  const p=JSON.parse((values[0]||[]).join(''));
+  if(String(p.id)!==String(entry.p.id)||p.mp!==entry.p.mp||!Array.isArray(p.months))throw Error('Запись в таблице изменилась. Обновите календарь.');
+  return p;
+}
+function splitWorkspacePayload(product){
+  const payload=JSON.stringify(product);
+  const cells=[];
+  for(let start=0;start<payload.length;){
+    let end=Math.min(start+40000,payload.length);
+    if(/[\uD800-\uDBFF]/.test(payload[end-1]))end--;
+    cells.push(payload.slice(start,end));
+    start=end;
+  }
+  if(cells.length>70)throw Error('Расчёт слишком большой для Google Sheets. Скачайте его отдельным файлом.');
+  return cells;
+}
+async function saveWorkspaceProduct(project,product,parent){
+  const revision=crypto.randomUUID();
+  const values=[[project,String(product.id),launchName(product),product.mp,product.runDate||'',revision,parent||'',new Date().toISOString(),...splitWorkspacePayload(product)]];
+  await workspaceRequest('A:CB',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values})
+  },':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS');
+  await readWorkspace();
+  if(workspaceRows.get(workspaceKey(project,product.id))?.revision!==revision)throw Error('Коллега сохранил этот товар одновременно. Его версия в календаре, ваша сохранена в журнале.');
+  return revision;
+}
+async function uploadWorkspaceProducts(){
+  const products=S.products.map(clone);
+  let count=0;
+  let conflicts=0;
+  await readWorkspace();
+  for(const p of products){
+    const key=workspaceKey(workspaceProject,p.id);
+    const baseline=workspaceBaseline[key];
+    const existing=workspaceRows.get(key);
+    if(existing){
+      const saved=await loadWorkspaceProduct(existing);
+      if(JSON.stringify(saved)===JSON.stringify(p)){
+        rememberWorkspace(key,existing.revision);
+        continue;
+      }
+    }
+    if(existing?.revision!==baseline){conflicts++;continue;}
+    const revision=await saveWorkspaceProduct(workspaceProject,p,baseline);
+    rememberWorkspace(key,revision);
+    count++;
+  }
+  return `Отправлено товаров: ${count}`+(conflicts?`. Версия коллеги уже есть: ${conflicts}.`:'');
+}
+let workspaceIdentity;
+function loadWorkspaceIdentity(){
+  if(!workspaceIdentity)workspaceIdentity=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://accounts.google.com/gsi/client';
+    script.onload=()=>resolve(window.google.accounts.oauth2);
+    script.onerror=()=>{workspaceIdentity=null;reject(Error('Не удалось загрузить вход Google.'));};
+    document.head.appendChild(script);
+  });
+  return workspaceIdentity;
+}
+$('launchConnect').addEventListener('click',()=>workspaceTask(async()=>{
+  const oauth=await loadWorkspaceIdentity();
+  workspaceToken=await new Promise((resolve,reject)=>{
+    const client=oauth.initTokenClient({
+      client_id:workspaceClient,scope:'https://www.googleapis.com/auth/spreadsheets',
+      callback:r=>r.access_token?resolve(r.access_token):reject(Error('Вход Google не выполнен.')),
+      error_callback:()=>reject(Error('Вход Google прерван.'))
+    });
+    client.requestAccessToken({prompt:''});
+  });
+  try{await readWorkspace();}catch(e){workspaceToken='';throw e;}
+}));
+$('launchRefresh').addEventListener('click',()=>workspaceTask(readWorkspace));
+$('launchSync').addEventListener('click',()=>workspaceTask(uploadWorkspaceProducts));
+$('launchDialog').addEventListener('close',()=>{$('launchPreview').removeAttribute('srcdoc');});
+setWorkspaceControls();
+if(workspaceClient&&workspaceSheet)loadWorkspaceIdentity().catch(()=>{});
+
 const launchToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
 let launchMonth=launchToday().slice(0,7);
 let draggedLaunch=null;
 const launchName=p=>p.name||'Новый товар';
-const launchLabel=p=>launchName(p)+' · '+MPN[p.mp];
+const launchLabel=item=>launchName(item.p)+' · '+MPN[item.p.mp]+' · '+item.project;
+let launchItems=[];
 function validLaunchDate(date){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return false;
   const time=Date.parse(date+'T00:00:00Z');
   return Number.isFinite(time)&&isoD(time)===date;
 }
-function openLaunch(index){
-  const p=S.products[index];
-  if(!p)return;
+async function openLaunch(index){
+  const item=launchItems[index];
+  if(!item)return;
+  if(item.remote){
+    await workspaceTask(async()=>{
+      const p=await loadWorkspaceProduct(item.remote);
+      $('launchPreview').srcdoc=doc({mp:p.mp,cur:{[p.mp]:0},products:[p],initialTab:'rules'});
+      $('launchDialog').showModal();
+    });
+    return;
+  }
+  const p=item.p;
+  index=S.products.indexOf(p);
+  if(index<0)return;
   S.mp=p.mp;
   S.cur[p.mp]=index;
   view=null;
   all();
   showTab('rules');
 }
-function launchButton(p,index){
-  return `<button type="button" class="launch-entry" draggable="true" data-launch="${index}" title="Открыть регламент">${esc(launchName(p))}<small>${esc(MPN[p.mp])}</small></button>`;
+function launchButton(item,index){
+  const p=item.p;
+  return `<button type="button" class="launch-entry" draggable="true" data-launch="${index}" title="Открыть регламент">${esc(launchName(p))}<small>${esc(MPN[p.mp])} · ${esc(item.project)}</small></button>`;
 }
 function renderLaunches(){
   const [year,month]=launchMonth.split('-').map(Number);
@@ -762,8 +941,10 @@ function renderLaunches(){
   const count=new Date(Date.UTC(year,month,0)).getUTCDate();
   const dates=new Map();
   const undated=[];
-  S.products.forEach((p,index)=>{
-    const entry=launchButton(p,index);
+  launchItems=collectLaunchItems();
+  launchItems.forEach((item,index)=>{
+    const p=item.p;
+    const entry=launchButton(item,index);
     if(!validLaunchDate(p.runDate)){undated.push(entry);return;}
     if(!dates.has(p.runDate))dates.set(p.runDate,[]);
     dates.get(p.runDate).push(entry);
@@ -780,13 +961,13 @@ function renderLaunches(){
   $('launchUnscheduled').innerHTML=undated.join('')||'<p class="note">Нет товаров без даты</p>';
   const select=$('launchProduct');
   const selection=select.value;
-  select.innerHTML=S.products.map((p,i)=>`<option value="${i}">${esc(launchLabel(p))}</option>`).join('');
-  if(selection!==''&&S.products[Number(selection)])select.value=selection;
-  $('launchMove').disabled=!S.products.length;
+  select.innerHTML=launchItems.map((item,i)=>`<option value="${i}">${esc(launchLabel(item))}</option>`).join('');
+  if(selection!==''&&launchItems[Number(selection)])select.value=selection;
+  $('launchMove').disabled=!launchItems.length;
   setLaunchFormDate();
 }
 function setLaunchFormDate(){
-  const p=S.products[Number($('launchProduct').value)];
+  const p=launchItems[Number($('launchProduct').value)]?.p;
   $('launchDate').value=validLaunchDate(p?.runDate)?p.runDate:'';
 }
 function changeLaunchMonth(offset){
@@ -796,17 +977,45 @@ function changeLaunchMonth(offset){
   renderLaunches();
 }
 function moveLaunch(index,date){
-  const p=S.products[index];
-  if(!p||!validLaunchDate(date)||p.runDate===date)return;
-  const conflicts=S.products.filter(other=>other!==p&&other.runDate===date);
-  if(conflicts.length&&!confirm('На эту дату уже запланированы: '+conflicts.map(launchLabel).join(', ')+'. Перенести запуск?'))return;
+  const item=launchItems[index];
+  if(!item||!validLaunchDate(date)||item.p.runDate===date)return;
+  const setDate=p=>{p.runDate=date;p.start=date.slice(0,7);};
+  const confirmMove=items=>{
+    const conflicts=items.filter(other=>other.key!==item.key&&other.p.runDate===date);
+    return !conflicts.length||confirm('На эту дату уже запланированы: '+conflicts.map(launchLabel).join(', ')+'. Перенести запуск?');
+  };
+  const done=()=>{
+    launchMonth=date.slice(0,7);
+    all();
+    $('launchStatus').textContent='Дата запуска обновлена: '+date.split('-').reverse().join('.');
+  };
+  if(workspaceToken){
+    workspaceTask(async()=>{
+      await readWorkspace();
+      const current=workspaceRows.get(item.key);
+      if(item.remote&&current?.revision!==item.remote.revision)throw Error('Запуск изменён коллегой. Выберите новую дату ещё раз.');
+      const p=item.remote?await loadWorkspaceProduct(current):clone(item.p);
+      const expected=item.remote?current.revision:workspaceBaseline[item.key];
+      if(current?.revision!==expected)throw Error('В Google уже есть другая версия этого товара. Откройте её из календаря.');
+      if(!confirmMove(collectLaunchItems()))return;
+      setDate(p);
+      const revision=await saveWorkspaceProduct(item.project,p,expected);
+      if(!item.remote&&S.products.includes(item.p)){
+        setDate(item.p);
+        rememberWorkspace(item.key,revision);
+        view=null;
+        mark();
+      }
+      await readWorkspace();
+      done();
+    });
+    return;
+  }
+  if(item.remote||!confirmMove(launchItems))return;
   view=null;
-  p.runDate=date;
-  p.start=date.slice(0,7);
-  launchMonth=p.start;
+  setDate(item.p);
   mark();
-  all();
-  $('launchStatus').textContent='Дата запуска обновлена: '+date.split('-').reverse().join('.');
+  done();
 }
 $('launchPrev').addEventListener('click',()=>changeLaunchMonth(-1));
 $('launchNext').addEventListener('click',()=>changeLaunchMonth(1));
@@ -824,7 +1033,7 @@ $('launches').addEventListener('dragstart',event=>{
   const entry=event.target.closest('[data-launch]');
   if(!entry)return;
   draggedLaunch=Number(entry.dataset.launch);
-  event.dataTransfer.setData('text/plain',launchName(S.products[draggedLaunch]));
+  event.dataTransfer.setData('text/plain',launchName(launchItems[draggedLaunch].p));
   event.dataTransfer.effectAllowed='move';
 });
 $('launches').addEventListener('dragend',()=>{draggedLaunch=null;});
@@ -849,11 +1058,11 @@ $('launchGrid').addEventListener('drop',event=>{
 function showTab(id){
   document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===id));
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==id);
-  if(id==='launches')renderLaunches();
+  if(id==='launches'){renderLaunches();if(workspaceToken)workspaceTask(readWorkspace);}
   try{localStorage.setItem('tab',id)}catch(e){}
 }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if(t.dataset.t==='pres')renderPres();showTab(t.dataset.t);}));
-try{const t=localStorage.getItem('tab');if(t&&document.querySelector(`.tab[data-t="${t}"]`))showTab(t);}catch(e){}
+try{const t=S.initialTab||localStorage.getItem('tab');if(t&&document.querySelector(`.tab[data-t="${t}"]`))showTab(t);}catch(e){if(S.initialTab)showTab(S.initialTab);}
 
 function snapshotAll(note){
   const ts=new Date().toISOString();
@@ -863,11 +1072,11 @@ function snapshotAll(note){
     if(!same||(i===curIdx()&&note)){p.history.push({ts,note:i===curIdx()?note:'',data:d});if(p.history.length>60)p.history.shift();}
   });
 }
-function doc(){
+function doc(state=S){
   const reset=':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
   const parts=['<title>'+esc(document.title)+'</title>','<meta name="claude:viewport-fit-sides" content="cover">','<link rel="preconnect" href="https://fonts.googleapis.com">',
     '<link rel="stylesheet" href="'+document.querySelector('link[rel="stylesheet"]').href+'">','<style id="css">'+$('css').textContent+'</style>','<script id="cats" type="application/json">'+$('cats').textContent+'<\/script>',TPL,
-    '<script id="state" type="application/json">'+JSON.stringify(S).replace(/</g,'\\u003c')+'<\/script>','<script id="app-js">'+$('app-js').textContent+'<\/script>'];
+    '<script id="state" type="application/json">'+JSON.stringify(state).replace(/</g,'\\u003c')+'<\/script>','<script id="app-js">'+$('app-js').textContent+'<\/script>'];
   return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+reset+'</style></head><body>'+parts.join('\n')+'</body></html>';
 }
 $('save').addEventListener('click',async()=>{
@@ -876,6 +1085,7 @@ $('save').addEventListener('click',async()=>{
     if(view){$('st').textContent='Вы смотрите снимок — вернитесь к текущим данным или восстановите его';return;}
     snapshotAll($('note').value.trim());S.savedAt=new Date().toISOString();
     await persist();
+    if(workspaceToken)workspaceTask(uploadWorkspaceProducts);
     try{const b=new Blob([doc()],{type:'text/html'}),a=document.createElement('a');
       a.href=URL.createObjectURL(b);a.download='Регламент_запуска_'+S.savedAt.slice(0,10)+'.html';document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);
