@@ -227,8 +227,8 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
         <span class="status" id="launchCloudStatus" role="status"></span>
       </div>
       <dialog id="launchDialog" class="card" style="width:min(1150px,96vw);max-width:96vw">
-        <form method="dialog"><button class="btn">Закрыть регламент</button></form>
-        <iframe id="launchPreview" title="Регламент товара" sandbox="allow-scripts" style="width:100%;height:72vh;border:0"></iframe>
+        <form method="dialog"><button class="btn">Закрыть расчёт</button></form>
+        <iframe id="launchPreview" title="Расчёт товара" sandbox="allow-scripts" style="width:100%;height:72vh;border:0"></iframe>
       </dialog>
       <div class="launch-scroll"><div class="launch-grid" id="launchGrid"></div></div>
       <h3>Без точной даты</h3>
@@ -917,7 +917,7 @@ async function openLaunch(index){
   if(item.remote){
     await workspaceTask(async()=>{
       const p=await loadWorkspaceProduct(item.remote);
-      $('launchPreview').srcdoc=doc({mp:p.mp,cur:{[p.mp]:0},products:[p],initialTab:'rules'});
+      $('launchPreview').srcdoc=doc({mp:p.mp,cur:{[p.mp]:0},products:[p],initialTab:'calc'});
       $('launchDialog').showModal();
     });
     return;
@@ -929,11 +929,11 @@ async function openLaunch(index){
   S.cur[p.mp]=index;
   view=null;
   all();
-  showTab('rules');
+  showTab('calc');
 }
 function launchButton(item,index){
   const p=item.p;
-  return `<button type="button" class="launch-entry" draggable="true" data-launch="${index}" title="Открыть регламент">${esc(launchName(p))}<small>${esc(MPN[p.mp])} · ${esc(item.project)}</small></button>`;
+  return `<button type="button" class="launch-entry" draggable="true" data-launch="${index}" title="Открыть расчёт">${esc(launchName(p))}<small>${esc(MPN[p.mp])} · ${esc(item.project)}</small></button>`;
 }
 function renderLaunches(){
   const [year,month]=launchMonth.split('-').map(Number);
