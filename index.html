@@ -196,7 +196,6 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
   <div class="banner" id="banner" hidden></div>
 
   <div class="tabs" role="tablist">
-    <a class="tab" href="./hypotheses/" style="text-decoration:none">Гипотезы</a>
     <button class="tab" role="tab" data-t="calc" aria-selected="true">Расчёт и окупаемость</button>
     <button class="tab" role="tab" data-t="run" aria-selected="false">Новинка 30 дней</button>
     <button class="tab" role="tab" data-t="launches" aria-controls="launches" aria-selected="false">Календарь запусков</button>
@@ -205,8 +204,14 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
     <button class="tab" role="tab" data-t="rules" aria-selected="false">Регламент</button>
     <button class="tab" role="tab" data-t="pres" aria-selected="false">Презентация</button>
     <button class="tab" role="tab" data-t="hist" aria-selected="false">История</button>
+    <button class="tab" role="tab" data-t="hypotheses" aria-controls="hypotheses" aria-selected="false">Гипотезы</button>
   </div>
 
+  <section id="hypotheses" class="pane" hidden>
+    <div class="card" style="padding:0;overflow:hidden">
+      <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </section>
   <section id="launches" class="pane" hidden>
     <div class="card">
       <div class="launch-toolbar">
@@ -723,7 +728,7 @@ const EMPTY=mp=>({mp,name:'Новый товар',start:new Date().toISOString()
 function all(){
   renderProds();
   const has=curIdx()>=0;
-  document.querySelectorAll('.pane').forEach(e=>e.style.display=has||e.id==='launches'?'':'none');
+  document.querySelectorAll('.pane').forEach(e=>e.style.display=has||e.id==='launches'||e.id==='hypotheses'?'':'none');
   if(!$('launches').hidden)renderLaunches();
   if(!has){$('h').textContent='Добавьте первый товар';renderBanner();return;}
   $('h').textContent=P().name||'Новый товар';
@@ -1061,6 +1066,21 @@ function showTab(id){
   document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===id));
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==id);
   if(id==='launches'){renderLaunches();if(workspaceToken)workspaceTask(readWorkspace);}
+  if(id==='hypotheses'){
+    const frame=$('hypothesesFrame');
+    if(!frame.getAttribute('src')){
+      frame.addEventListener('load',()=>{
+        try{
+          const d=frame.contentDocument;
+          if(!d||!d.body)return;
+          const resize=()=>{frame.style.height=Math.max(700,d.body.offsetHeight+64)+'px';};
+          resize();
+          if(window.ResizeObserver){const observer=new ResizeObserver(resize);observer.observe(d.body);}
+        }catch(e){frame.style.height='1100px';}
+      });
+      frame.src=frame.dataset.src;
+    }
+  }
   try{localStorage.setItem('tab',id)}catch(e){}
 }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if(t.dataset.t==='pres')renderPres();showTab(t.dataset.t);}));
