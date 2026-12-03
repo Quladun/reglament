@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
 <title>Запуск новых товаров · Шабиевы</title>
 <meta name="launch-project" content="Шабиевы">
-<meta name="launch-spreadsheet" content="1iJGYy-BPa85rwWdbtGZwbQJdnsTcyTjW9n5W2s2O8rk">
+<meta name="launch-spreadsheet" content="1ox2TcYSH81_jpRsIgCucb_zRknctDWSj4j-vs_igo-g">
 <meta name="launch-google-client" content="509012515337-redtkken48671umgeojq723n56a4dulj.apps.googleusercontent.com">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -780,7 +780,7 @@ function setWorkspaceControls(){
   $('launchConnect').hidden=!workspaceClient||!workspaceSheet||!!workspaceToken;
   $('launchRefresh').hidden=!workspaceToken;
   $('launchSync').hidden=!workspaceToken;
-  $('launchScope').textContent=(workspaceToken?'Все проекты из Google Workspace.':'Товары из этого браузера.')+' Цветом отмечены дни с несколькими запусками.';
+  $('launchScope').textContent=workspaceToken?'Единый календарь Шабиевых · WB и Ozon · обновление каждые 30 секунд.':'Войдите через Google для просмотра общего календаря Шабиевых. Локальные черновики не являются общим календарём.';
 }
 async function workspaceTask(task){
   if(workspaceBusy)return;
@@ -810,7 +810,7 @@ async function readWorkspace(){
   const next=new Map();
   const revisions=new Set();
   values.forEach(([project,id,name,mp,runDate,revision,parent],index)=>{
-    if(!project||!id||!revision||!['WB','Ozon'].includes(mp)||revisions.has(revision))return;
+    if(project!==workspaceProject||!id||!revision||!['WB','Ozon'].includes(mp)||revisions.has(revision))return;
     revisions.add(revision);
     const key=workspaceKey(project,id);
     const previous=next.get(key);
@@ -822,11 +822,7 @@ async function readWorkspace(){
 }
 function collectLaunchItems(){
   const items=new Map([...workspaceRows].map(([key,remote])=>[key,{key,project:remote.project,p:remote.p,remote}]));
-  for(const p of S.products){
-    const key=workspaceKey(workspaceProject,p.id);
-    const remote=workspaceRows.get(key);
-    if(!remote||remote.revision===workspaceBaseline[key])items.set(key,{key,project:workspaceProject,p});
-  }
+  if(!workspaceToken)return [];
   return [...items.values()];
 }
 async function loadWorkspaceProduct(entry){
@@ -858,7 +854,7 @@ async function saveWorkspaceProduct(project,product,parent){
   return revision;
 }
 async function uploadWorkspaceProducts(){
-  const products=S.products.map(clone);
+  const products=S.products.filter(p=>p.name&&p.name!=='Новый товар').map(clone);
   let count=0;
   let conflicts=0;
   await readWorkspace();
@@ -908,6 +904,7 @@ $('launchSync').addEventListener('click',()=>workspaceTask(uploadWorkspaceProduc
 $('launchDialog').addEventListener('close',()=>{$('launchPreview').removeAttribute('srcdoc');});
 setWorkspaceControls();
 if(workspaceClient&&workspaceSheet)loadWorkspaceIdentity().catch(()=>{});
+if(workspaceSheet)setInterval(()=>{if(workspaceToken&&!workspaceBusy&&!$('launches').hidden&&!document.hidden&&draggedLaunch===null)workspaceTask(readWorkspace);},30000);
 
 const launchToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
 let launchMonth=launchToday().slice(0,7);
@@ -988,6 +985,7 @@ function changeLaunchMonth(offset){
 }
 function moveLaunch(index,date){
   const item=launchItems[index];
+  if(!workspaceToken){$('launchStatus').textContent='Войдите через Google для изменения общего календаря.';return;}
   if(!item||!validLaunchDate(date)||item.p.runDate===date)return;
   const setDate=p=>{p.runDate=date;p.start=date.slice(0,7);};
   const confirmMove=items=>{
@@ -1007,7 +1005,7 @@ function moveLaunch(index,date){
       const p=item.remote?await loadWorkspaceProduct(current):clone(item.p);
       const expected=item.remote?current.revision:workspaceBaseline[item.key];
       if(current?.revision!==expected)throw Error('В Google уже есть другая версия этого товара. Откройте её из календаря.');
-      if(!confirmMove(collectLaunchItems()))return;
+      // Several launches on the same day are allowed and highlighted.
       setDate(p);
       const revision=await saveWorkspaceProduct(item.project,p,expected);
       if(!item.remote&&S.products.includes(item.p)){
@@ -1111,7 +1109,8 @@ $('save').addEventListener('click',async()=>{
     if(view){$('st').textContent='Вы смотрите снимок — вернитесь к текущим данным или восстановите его';return;}
     snapshotAll($('note').value.trim());S.savedAt=new Date().toISOString();
     await persist();
-    if(workspaceToken)workspaceTask(uploadWorkspaceProducts);
+    if(workspaceToken){await workspaceTask(uploadWorkspaceProducts);$('st').textContent=$('launchCloudStatus').textContent;$('note').value='';if(curIdx()>=0)renderHist();return;}
+    if(workspaceSheet){$('st').textContent='Черновик сохранён локально. Войдите в Google в календаре для общей публикации.';showTab('launches');return;}
     try{const b=new Blob([doc()],{type:'text/html'}),a=document.createElement('a');
       a.href=URL.createObjectURL(b);a.download='Регламент_запуска_'+S.savedAt.slice(0,10)+'.html';document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -1132,7 +1131,7 @@ all();
 if(LOCAL)(async()=>{try{let L=await DB.get(LS);if(!L){try{L=JSON.parse(localStorage.getItem(LS)||localStorage.getItem('reglament-zapuska-web-v1')||localStorage.getItem('reglament-zapuska-v1')||'null');}catch(e){}}
   if(L&&L.products&&(L.savedAt||'')>(S.savedAt||'')){replaceS(L);view=null;all();$('st').textContent='Открыты данные, сохранённые в этом браузере';}}catch(e){}})();
 (async()=>{try{art=window.claude&&await window.claude.use('artifact');}catch(e){art=null;}
-  if(!art){$('save').textContent='Сохранить и скачать';canSave=true;}})();
+  if(!art){$('save').textContent=workspaceSheet?'Сохранить':'Сохранить и скачать';canSave=true;}})();
 })();
 </script>
 </body></html>
