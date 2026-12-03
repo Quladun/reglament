@@ -182,7 +182,8 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
   </div>
   <div class="top">
     <div class="prod">
-      <select id="prodSel" aria-label="Товар"></select>
+      <select id="prodSel" aria-label="Черновик запуска"></select>
+      <button class="btn" id="shbCatalog" type="button">Каталог TrueStats</button>
       <button class="btn" id="addProd" type="button">+ Товар</button>
       <button class="btn" id="delProd" type="button">Удалить</button>
       <label class="btn" id="impLbl" title="Открыть файл, который прислал коллега">Открыть файл<input type="file" id="imp" accept=".html,.htm,.json" hidden></label>
@@ -209,7 +210,7 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
 
   <section id="hypotheses" class="pane" hidden>
     <div class="card" style="padding:0;overflow:hidden">
-      <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
+      <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1&v=shb-catalog-2" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
     </div>
   </section>
   <section id="launches" class="pane" hidden>
@@ -730,11 +731,13 @@ function all(){
   const has=curIdx()>=0;
   document.querySelectorAll('.pane').forEach(e=>e.style.display=has||e.id==='launches'||e.id==='hypotheses'?'':'none');
   if(!$('launches').hidden)renderLaunches();
-  if(!has){$('h').textContent='Добавьте первый товар';renderBanner();return;}
+  if(!has){$('h').textContent='Нет черновиков запуска · '+MPN[S.mp];renderBanner();if(!$('calc').hidden)showTab('hypotheses');return;}
   $('h').textContent=P().name||'Новый товар';
   renderBanner();renderCat();renderInputs();renderLogiHint();renderPhotos();renderCalc();renderRun();renderNiche();renderSteps();renderHist();renderPres();
 }
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.mp=b.dataset.mp;view=null;all();}));
+function syncShbMarketplace(){const frame=$('hypothesesFrame');if(frame&&frame.getAttribute('src')){try{frame.contentWindow.postMessage({type:'SHB_MARKETPLACE',marketplace:S.mp},'https://quladun.github.io');}catch(e){}}}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.mp=b.dataset.mp;view=null;all();showTab('hypotheses');syncShbMarketplace();}));
+$('shbCatalog').addEventListener('click',()=>{showTab('hypotheses');syncShbMarketplace();});
 $('prodSel').addEventListener('change',e=>{S.cur[S.mp]=+e.target.value;view=null;all();});
 $('addProd').addEventListener('click',()=>{view=null;S.products.push(EMPTY(S.mp));S.cur[S.mp]=S.products.length-1;mark();all();showTab('calc');$('i-name').focus();$('i-name').select();});
 let delArm=false;
@@ -1078,7 +1081,8 @@ function showTab(id){
           if(window.ResizeObserver){const observer=new ResizeObserver(resize);observer.observe(d.body);}
         }catch(e){frame.style.height='1100px';}
       });
-      frame.src=frame.dataset.src;
+      frame.addEventListener('load',syncShbMarketplace);frame.src=frame.dataset.src;
+    }else{syncShbMarketplace();
     }
   }
   try{localStorage.setItem('tab',id)}catch(e){}
