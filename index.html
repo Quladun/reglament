@@ -240,6 +240,14 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
       <div class="launch-scroll"><div class="launch-grid" id="launchGrid"></div></div>
       <h3>Без точной даты</h3>
       <div class="launch-unscheduled" id="launchUnscheduled"></div>
+      <h3>Добавить новый товар в календарь</h3>
+      <form class="launch-controls" id="launchNewForm">
+        <label>Название товара <input class="in" id="launchNewName" required maxlength="200" placeholder="Название или артикул"></label>
+        <label>Площадка <select id="launchNewMp"><option value="WB">Wildberries</option><option value="Ozon">Ozon</option></select></label>
+        <label>Дата запуска (необязательно) <input class="in" id="launchNewDate" type="date"></label>
+        <button class="btn main" id="launchNewSave" type="submit">Добавить товар</button>
+        <span class="status" id="launchNewStatus" role="status"></span>
+      </form>
       <form class="launch-controls" id="launchForm">
         <label>Товар <select id="launchProduct" required></select></label>
         <label>Дата начала продаж <input class="in" id="launchDate" type="date" required></label>
@@ -780,6 +788,8 @@ function setWorkspaceControls(){
   $('launchConnect').hidden=!workspaceClient||!workspaceSheet||!!workspaceToken;
   $('launchRefresh').hidden=!workspaceToken;
   $('launchSync').hidden=!workspaceToken;
+  $('launchNewSave').disabled=!workspaceToken||workspaceBusy;
+  $('launchNewStatus').textContent=workspaceToken?$('launchNewStatus').textContent:'Войдите через Google для добавления товаров.';
   $('launchScope').textContent=workspaceToken?'Единый календарь всех сотрудников Шабиевых · WB и Ozon · обновление каждые 30 секунд.':'Войдите через Google для просмотра общего календаря Шабиевых. Локальные черновики не являются общим календарём.';
 }
 async function workspaceTask(task){
@@ -979,7 +989,7 @@ function renderLaunches(){
   const selection=select.dataset.selectedKey;
   select.innerHTML=launchItems.map((item,i)=>`<option value="${i}">${esc(launchLabel(item))}</option>`).join('');
   const selectedIndex=launchItems.findIndex(item=>item.key===selection);if(selectedIndex>=0)select.value=String(selectedIndex);
-  $('launchMove').disabled=!launchItems.length;
+  $('launchMove').disabled=!workspaceToken||!launchItems.length;
   setLaunchFormDate();
 }
 function setLaunchFormDate(){
@@ -1038,6 +1048,28 @@ $('launchPrev').addEventListener('click',()=>changeLaunchMonth(-1));
 $('launchNext').addEventListener('click',()=>changeLaunchMonth(1));
 $('launchNow').addEventListener('click',()=>{launchMonth=launchToday().slice(0,7);renderLaunches();});
 $('launchProduct').addEventListener('change',()=>{$('launchProduct').dataset.selectedKey=launchItems[Number($('launchProduct').value)]?.key||'';setLaunchFormDate();});
+$('launchNewForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!workspaceToken||workspaceBusy){$('launchNewStatus').textContent='Войдите через Google или дождитесь текущей синхронизации.';return;}
+  const name=$('launchNewName').value.trim(),mp=$('launchNewMp').value,date=$('launchNewDate').value;
+  if(!name||!['WB','Ozon'].includes(mp)||(date&&!validLaunchDate(date))){$('launchNewStatus').textContent='Проверьте название, площадку и дату.';return;}
+  $('launchNewSave').disabled=true;
+  $('launchNewStatus').textContent='Сохраняю в общий календарь…';
+  await workspaceTask(async()=>{
+    const p=EMPTY(mp);
+    Object.assign(p,{id:crypto.randomUUID(),name,runDate:date,price:0,cost:0,comm:0,extra:0,logi:0,tax:0,other:0,buy:0,spp:0,launch:0,months:Array.from({length:6},()=>[0,0]),keys:[['', 'НЧ',0],['','СЧ',0],['','ВЧ',0]],calendarDraft:true});
+    if(date)p.start=date.slice(0,7);
+    try{
+      const revision=await saveWorkspaceProduct(workspaceProject,p,'');
+      rememberWorkspace(workspaceKey(workspaceProject,p.id),revision);
+      S.products.push(p);S.cur[mp]=S.products.length-1;S.savedAt=new Date().toISOString();await persist();
+      if(date)launchMonth=date.slice(0,7);
+      $('launchNewName').value='';$('launchNewDate').value='';
+      $('launchNewStatus').textContent='Товар добавлен и доступен всем сотрудникам.';
+      return 'Товар сохранён в общем календаре';
+    }catch(e){$('launchNewStatus').textContent=e.message||'Не удалось сохранить товар';throw e;}
+  });
+});
 $('launchForm').addEventListener('submit',event=>{
   event.preventDefault();
   moveLaunch(Number($('launchProduct').value),$('launchDate').value);
