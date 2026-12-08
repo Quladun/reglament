@@ -416,23 +416,24 @@ function mark(){if(view)return;
 
 function calc(p){
   const unit=p.price-p.cost-p.price*(p.comm+(p.extra||0))/100-p.logi-p.price*p.tax/100-p.other;
-  const b=(p.buy||100)/100, planDrr=p.months[5][1]/100;
-  const marginAfter=(unit-p.price*planDrr/b)/p.price;
+  const b=Number(p.buy)/100, planDrr=p.months[5][1]/100;
+  const valid=Number.isFinite(p.price)&&p.price>0&&Number.isFinite(b)&&b>0&&b<=1&&p.months.some(m=>Number(m[0])>0); const marginAfter=valid?(unit-p.price*planDrr/b)/p.price:NaN;
   const initBuy=(p.months[0][0]+p.months[1][0]+p.months[2][0])*p.cost;
   let cum=-(initBuy+p.launch); const start=cum;
   const [y,m]=(p.start||'2026-01').split('-').map(Number);
   const rows=p.months.map(([o,d],k)=>{
-    const sold=Math.round(o*b), rev=sold*p.price, ads=o*p.price*d/100, prof=sold*unit-ads;
+    const sold=Math.round(o*(Number.isFinite(b)?b:0)), rev=sold*p.price, ads=o*p.price*d/100, prof=sold*unit-ads;
     const buy=k<3?0:o*p.cost, flow=prof+sold*p.cost-buy, prev=cum; cum+=flow;
     return {k,label:MN[(m-1+k)%12]+' '+(y+Math.floor((m-1+k)/12)),o,d,sold,rev,ads,prof,mar:rev?prof/rev:0,buy,flow,cum,st:cum<0?'minus':(prev<0?'hit':'plus')};
   });
   const hit=rows.find(r=>r.cum>=0), pb=hit?hit.k+1:null;
   let v,cls,why;
-  if(marginAfter<0.15){v='Не запускаем';cls='bad';why='Маржа после планового ДРР '+pct(marginAfter,1)+' — ниже 15%.';}
+  if(!valid){v='Недостаточно данных';cls='ok';why='Укажите положительную цену, процент выкупа и план заказов. Расчёт окупаемости пока недоступен.';}
+  else if(marginAfter<0.15){v='Не запускаем';cls='bad';why='Маржа после планового ДРР '+pct(marginAfter,1)+' — ниже 15%.';}
   else if(!pb||pb>4){v='Не запускаем';cls='bad';why=pb?'Окупается только на '+pb+'-й месяц — дольше 4 месяцев.':'Не окупается за 6 месяцев.';}
   else if(pb<=3){v='Запускаем — отлично';cls='good';why='Окупается за '+pb+' мес., маржа после ДРР '+pct(marginAfter,1)+'.';}
   else{v='Запускаем — хорошо';cls='ok';why='Окупается на 4-й месяц, маржа после ДРР '+pct(marginAfter,1)+'.';}
-  return {unit,marginAfter,start,initBuy,rows,pb,v,cls,why};
+  return {unit,marginAfter,start,initBuy,rows,pb:valid?pb:null,v,cls,why,valid};
 }
 const CATS=JSON.parse(document.getElementById('cats').textContent);
 function catFind(mp,name){return (CATS[mp]||[]).find(r=>r[0].toLowerCase()===String(name).trim().toLowerCase());}
@@ -512,7 +513,7 @@ function renderPres(){
   $('presBox').innerHTML=h;
 }
 function renderCalc(){
-  const p=P(), c=calc(p);
+  const p=P(), c=calc(p);if(!c.valid){$('verdict').className='verdict ok';$('verdict').textContent=c.why;$('kpis').innerHTML='';$('pay').innerHTML='';return;}
   $('verdict').className='verdict '+c.cls;
   $('verdict').innerHTML=`<div class="note">Решение</div><div class="v">${c.v}</div><div>${c.why}</div>`;
   $('kpis').innerHTML=[['Вложения на старте',rub(-c.start)],['Окупаемость',c.pb?c.pb+' мес.':'нет за 6 мес.'],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа после планового ДРР',pct(c.marginAfter,1)]].concat(p.mp==='WB'?[['Цена для покупателя с СПП',rub(Math.round(p.price*(1-(p.spp||0)/100)))]]:[])
@@ -793,13 +794,13 @@ function setWorkspaceControls(){
   $('launchScope').textContent=workspaceToken?'Единый календарь всех сотрудников Шабиевых · WB и Ozon · обновление каждые 30 секунд.':'Войдите через Google для просмотра общего календаря Шабиевых. Локальные черновики не являются общим календарём.';
 }
 async function workspaceTask(task){
-  if(workspaceBusy)return;
-  workspaceBusy=true;
+  if(workspaceBusy){$('launchCloudStatus').textContent='Синхронизация уже выполняется. Повторите действие после завершения.';return false;}
+  workspaceBusy=true;setWorkspaceControls();
   $('launchCloudStatus').textContent='Загрузка…';
   try{
     const status=await task();
-    $('launchCloudStatus').textContent=status||'Google Workspace подключён';
-  }catch(e){$('launchCloudStatus').textContent=e.message||'Не удалось обновить Google Workspace';}
+    $('launchCloudStatus').textContent=status||'Google Workspace подключён';return true;
+  }catch(e){$('launchCloudStatus').textContent=e.message||'Не удалось обновить Google Workspace';return false;}
   finally{workspaceBusy=false;setWorkspaceControls();if(!$('launches').hidden)renderLaunches();}
 }
 async function workspaceRequest(range,init={},suffix=''){
@@ -986,15 +987,15 @@ function renderLaunches(){
   $('launchGrid').innerHTML=headings.concat(blanks,days).join('');
   $('launchUnscheduled').innerHTML=undated.join('')||'<p class="note">Нет товаров без даты</p>';
   const select=$('launchProduct');
-  const selection=select.dataset.selectedKey;
+  const selection=select.dataset.selectedKey;const typedDate=$('launchDate').value;const dateEditing=document.activeElement===$('launchDate')||$('launchDate').dataset.dirty==='1';
   select.innerHTML=launchItems.map((item,i)=>`<option value="${i}">${esc(launchLabel(item))}</option>`).join('');
-  const selectedIndex=launchItems.findIndex(item=>item.key===selection);if(selectedIndex>=0)select.value=String(selectedIndex);
+  const selectedIndex=launchItems.findIndex(item=>item.key===selection);if(selectedIndex>=0)select.value=String(selectedIndex);select.dataset.selectedKey=launchItems[Number(select.value)]?.key||'';
   $('launchMove').disabled=!workspaceToken||!launchItems.length;
-  setLaunchFormDate();
+  if(dateEditing&&selectedIndex>=0)$('launchDate').value=typedDate;else setLaunchFormDate();
 }
 function setLaunchFormDate(){
   const p=launchItems[Number($('launchProduct').value)]?.p;
-  $('launchDate').value=validLaunchDate(p?.runDate)?p.runDate:'';
+  $('launchDate').value=validLaunchDate(p?.runDate)?p.runDate:'';$('launchDate').dataset.dirty='0';
 }
 function changeLaunchMonth(offset){
   const first=new Date(launchMonth+'-01T00:00:00Z');
@@ -1012,7 +1013,7 @@ function moveLaunch(index,date){
     return !conflicts.length||confirm('На эту дату уже запланированы: '+conflicts.map(launchLabel).join(', ')+'. Перенести запуск?');
   };
   const done=()=>{
-    launchMonth=date.slice(0,7);
+    launchMonth=date.slice(0,7);$('launchDate').dataset.dirty='0';
     all();
     $('launchStatus').textContent='Дата запуска обновлена: '+date.split('-').reverse().join('.');
   };
@@ -1070,6 +1071,7 @@ $('launchNewForm').addEventListener('submit',async event=>{
     }catch(e){$('launchNewStatus').textContent=e.message||'Не удалось сохранить товар';throw e;}
   });
 });
+$('launchDate').addEventListener('input',()=>{$('launchDate').dataset.dirty='1';});
 $('launchForm').addEventListener('submit',event=>{
   event.preventDefault();
   moveLaunch(Number($('launchProduct').value),$('launchDate').value);
@@ -1150,7 +1152,7 @@ $('save').addEventListener('click',async()=>{
     if(view){$('st').textContent='Вы смотрите снимок — вернитесь к текущим данным или восстановите его';return;}
     snapshotAll($('note').value.trim());S.savedAt=new Date().toISOString();
     await persist();
-    if(workspaceToken){await workspaceTask(uploadWorkspaceProducts);$('st').textContent=$('launchCloudStatus').textContent;$('note').value='';if(curIdx()>=0)renderHist();return;}
+    if(workspaceToken){const ok=await workspaceTask(uploadWorkspaceProducts);$('st').textContent=$('launchCloudStatus').textContent;if(ok)$('note').value='';if(curIdx()>=0)renderHist();return;}
     if(workspaceSheet){$('st').textContent='Черновик сохранён локально. Войдите в Google в календаре для общей публикации.';showTab('launches');return;}
     try{const b=new Blob([doc()],{type:'text/html'}),a=document.createElement('a');
       a.href=URL.createObjectURL(b);a.download='Регламент_запуска_'+S.savedAt.slice(0,10)+'.html';document.body.appendChild(a);a.click();a.remove();
