@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
 <title>Запуск новых товаров · Шабиевы</title>
 <meta name="launch-project" content="Шабиевы">
-<meta name="launch-spreadsheet" content="1ox2TcYSH81_jpRsIgCucb_zRknctDWSj4j-vs_igo-g">
+<meta name="launch-spreadsheet" content="1iJGYy-BPa85rwWdbtGZwbQJdnsTcyTjW9n5W2s2O8rk">
 <meta name="launch-google-client" content="509012515337-redtkken48671umgeojq723n56a4dulj.apps.googleusercontent.com">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -780,7 +780,7 @@ function setWorkspaceControls(){
   $('launchConnect').hidden=!workspaceClient||!workspaceSheet||!!workspaceToken;
   $('launchRefresh').hidden=!workspaceToken;
   $('launchSync').hidden=!workspaceToken;
-  $('launchScope').textContent=workspaceToken?'Единый календарь Шабиевых · WB и Ozon · обновление каждые 30 секунд.':'Войдите через Google для просмотра общего календаря Шабиевых. Локальные черновики не являются общим календарём.';
+  $('launchScope').textContent=workspaceToken?'Единый календарь всех сотрудников Шабиевых · WB и Ozon · обновление каждые 30 секунд.':'Войдите через Google для просмотра общего календаря Шабиевых. Локальные черновики не являются общим календарём.';
 }
 async function workspaceTask(task){
   if(workspaceBusy)return;
@@ -853,15 +853,16 @@ async function saveWorkspaceProduct(project,product,parent){
   if(workspaceRows.get(workspaceKey(project,product.id))?.revision!==revision)throw Error('Коллега сохранил этот товар одновременно. Его версия в календаре, ваша сохранена в журнале.');
   return revision;
 }
-async function uploadWorkspaceProducts(){
-  const products=S.products.filter(p=>p.name&&p.name!=='Новый товар').map(clone);
+async function uploadWorkspaceProducts(importOnly=false){
+  const products=S.products.filter(p=>p.name&&p.name.trim()&&p.name!=='Новый товар');
   let count=0;
   let conflicts=0;
   await readWorkspace();
-  for(const p of products){
-    const key=workspaceKey(workspaceProject,p.id);
-    const baseline=workspaceBaseline[key];
-    const existing=workspaceRows.get(key);
+  for(const local of products){
+    let p=clone(local);
+    let key=workspaceKey(workspaceProject,p.id);
+    let baseline=workspaceBaseline[key];
+    let existing=workspaceRows.get(key);
     if(existing){
       const saved=await loadWorkspaceProduct(existing);
       if(JSON.stringify(saved)===JSON.stringify(p)){
@@ -869,7 +870,13 @@ async function uploadWorkspaceProducts(){
         continue;
       }
     }
-    if(existing?.revision!==baseline){conflicts++;continue;}
+    if(existing&&importOnly&&baseline===existing.revision)continue;
+    if(existing&&existing.revision!==baseline){
+      // Preserve independent drafts with shared template IDs instead of overwriting a colleague.
+      if(!baseline&&['pw0','pw1'].includes(String(p.id))){
+        p.id=crypto.randomUUID();local.id=p.id;key=workspaceKey(workspaceProject,p.id);baseline=undefined;existing=undefined;await persist();
+      }else{conflicts++;continue;}
+    }
     const revision=await saveWorkspaceProduct(workspaceProject,p,baseline);
     rememberWorkspace(key,revision);
     count++;
@@ -898,13 +905,15 @@ $('launchConnect').addEventListener('click',()=>workspaceTask(async()=>{
     client.requestAccessToken({prompt:''});
   });
   try{await readWorkspace();}catch(e){workspaceToken='';throw e;}
+  await localRestore;
+  return await uploadWorkspaceProducts(true);
 }));
 $('launchRefresh').addEventListener('click',()=>workspaceTask(readWorkspace));
 $('launchSync').addEventListener('click',()=>workspaceTask(uploadWorkspaceProducts));
 $('launchDialog').addEventListener('close',()=>{$('launchPreview').removeAttribute('srcdoc');});
 setWorkspaceControls();
 if(workspaceClient&&workspaceSheet)loadWorkspaceIdentity().catch(()=>{});
-if(workspaceSheet)setInterval(()=>{if(workspaceToken&&!workspaceBusy&&!$('launches').hidden&&!document.hidden&&draggedLaunch===null)workspaceTask(readWorkspace);},30000);
+if(workspaceSheet)setInterval(()=>{if(workspaceToken&&!workspaceBusy&&!$('launches').hidden&&!document.hidden&&draggedLaunch===null)workspaceTask(async()=>{await localRestore;return uploadWorkspaceProducts(true);});},30000);
 
 const launchToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
 let launchMonth=launchToday().slice(0,7);
@@ -967,9 +976,9 @@ function renderLaunches(){
   $('launchGrid').innerHTML=headings.concat(blanks,days).join('');
   $('launchUnscheduled').innerHTML=undated.join('')||'<p class="note">Нет товаров без даты</p>';
   const select=$('launchProduct');
-  const selection=select.value;
+  const selection=select.dataset.selectedKey;
   select.innerHTML=launchItems.map((item,i)=>`<option value="${i}">${esc(launchLabel(item))}</option>`).join('');
-  if(selection!==''&&launchItems[Number(selection)])select.value=selection;
+  const selectedIndex=launchItems.findIndex(item=>item.key===selection);if(selectedIndex>=0)select.value=String(selectedIndex);
   $('launchMove').disabled=!launchItems.length;
   setLaunchFormDate();
 }
@@ -1028,7 +1037,7 @@ function moveLaunch(index,date){
 $('launchPrev').addEventListener('click',()=>changeLaunchMonth(-1));
 $('launchNext').addEventListener('click',()=>changeLaunchMonth(1));
 $('launchNow').addEventListener('click',()=>{launchMonth=launchToday().slice(0,7);renderLaunches();});
-$('launchProduct').addEventListener('change',setLaunchFormDate);
+$('launchProduct').addEventListener('change',()=>{$('launchProduct').dataset.selectedKey=launchItems[Number($('launchProduct').value)]?.key||'';setLaunchFormDate();});
 $('launchForm').addEventListener('submit',event=>{
   event.preventDefault();
   moveLaunch(Number($('launchProduct').value),$('launchDate').value);
@@ -1128,8 +1137,8 @@ $('save').addEventListener('click',async()=>{
   finally{$('save').disabled=false;renderHist();}
 });
 all();
-if(LOCAL)(async()=>{try{let L=await DB.get(LS);if(!L){try{L=JSON.parse(localStorage.getItem(LS)||localStorage.getItem('reglament-zapuska-web-v1')||localStorage.getItem('reglament-zapuska-v1')||'null');}catch(e){}}
-  if(L&&L.products&&(L.savedAt||'')>(S.savedAt||'')){replaceS(L);view=null;all();$('st').textContent='Открыты данные, сохранённые в этом браузере';}}catch(e){}})();
+const localRestore=LOCAL?(async()=>{try{let L=await DB.get(LS);if(!L){try{L=JSON.parse(localStorage.getItem(LS)||localStorage.getItem('reglament-zapuska-web-v1')||localStorage.getItem('reglament-zapuska-v1')||'null');}catch(e){}}
+  if(L&&L.products&&(L.savedAt||'')>(S.savedAt||'')){replaceS(L);view=null;all();$('st').textContent='Открыты данные, сохранённые в этом браузере';}}catch(e){}})():Promise.resolve();
 (async()=>{try{art=window.claude&&await window.claude.use('artifact');}catch(e){art=null;}
   if(!art){$('save').textContent=workspaceSheet?'Сохранить':'Сохранить и скачать';canSave=true;}})();
 })();
