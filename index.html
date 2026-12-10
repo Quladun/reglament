@@ -282,7 +282,7 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
     <div class="card" style="margin-top:18px">
       <h2>Окупаемость по месяцам</h2>
       <div class="scroll"><table id="pay"></table></div>
-      <div class="note">Первая партия закупается на 3 месяца плана. С 4-го месяца закуп идёт из оборота. Заказы и ДРР по месяцам можно менять прямо в таблице.</div>
+      <div class="note">Первая партия — заказы на 3 месяца (консервативный запас). С 4-го месяца закупаем только дефицит до объёма заказов с учётом остатков. Допущение: невыкупленные товары возвращаются в оборот к следующему месяцу. ДРРЗ — реклама от суммы заказов, не от выручки. Денежный поток без задержки выплат и отсрочек поставщика.</div>
     </div>
   </section>
 
@@ -399,8 +399,8 @@ fix();
 S.products.forEach(p=>{p.mp=p.mp||'WB';if(p.extra==null)p.extra=0;p.history=p.history||[];});
 const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
-const rub=v=>fmt.format(Math.round(v))+' ₽', num=v=>fmt.format(Math.round(v));
-const pct=(v,d=0)=>(v*100).toFixed(d).replace('.',',')+'%';
+const rub=v=>Number.isFinite(v)?fmt.format(Math.round(v))+' ₽':'—', num=v=>Number.isFinite(v)?fmt.format(Math.round(v)):'—';
+const pct=(v,d=0)=>Number.isFinite(v)?(v*100).toFixed(d).replace('.',',')+'%':'—';
 const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MPN={WB:'Wildberries',Ozon:'Ozon'};
 let art=null, canSave=true, view=null;
@@ -418,18 +418,18 @@ function mark(){if(view)return;
 function calc(p){
   const unit=p.price-p.cost-p.price*(p.comm+(p.extra||0))/100-p.logi-p.price*p.tax/100-p.other;
   const b=Number(p.buy)/100, planDrr=p.months[5][1]/100;
-  const valid=Number.isFinite(p.price)&&p.price>0&&Number.isFinite(b)&&b>0&&b<=1&&p.months.some(m=>Number(m[0])>0); const marginAfter=valid?(unit-p.price*planDrr/b)/p.price:NaN;
+  const valid=Number.isFinite(p.price)&&p.price>0&&Number.isFinite(b)&&b>0&&b<=1&&[p.cost,p.comm,p.extra||0,p.logi,p.tax,p.other,p.launch].every(x=>Number.isFinite(x)&&x>=0)&&p.comm+(p.extra||0)+p.tax<=100&&p.months.every(([o,d])=>Number.isInteger(o)&&o>=0&&Number.isFinite(d)&&d>=0&&d<=100)&&p.months.some(m=>m[0]>0); const marginAfter=valid?(unit-p.price*planDrr/b)/p.price:NaN;
   const initBuy=(p.months[0][0]+p.months[1][0]+p.months[2][0])*p.cost;
-  let cum=-(initBuy+p.launch); const start=cum;
+  let cum=-(initBuy+p.launch); const start=cum;let stock=p.months.slice(0,3).reduce((sum,[o])=>sum+o,0);
   const [y,m]=(p.start||'2026-01').split('-').map(Number);
   const rows=p.months.map(([o,d],k)=>{
     const sold=Math.round(o*(Number.isFinite(b)?b:0)), rev=sold*p.price, ads=o*p.price*d/100, prof=sold*unit-ads;
-    const buy=k<3?0:o*p.cost, flow=prof+sold*p.cost-buy, prev=cum; cum+=flow;
-    return {k,label:MN[(m-1+k)%12]+' '+(y+Math.floor((m-1+k)/12)),o,d,sold,rev,ads,prof,mar:rev?prof/rev:0,buy,flow,cum,st:cum<0?'minus':(prev<0?'hit':'plus')};
+    const buyQty=k<3?0:Math.max(0,o-stock),buy=buyQty*p.cost;stock+=buyQty-sold;const flow=prof+sold*p.cost-buy,prev=cum;cum+=flow;
+    return {k,label:MN[(m-1+k)%12]+' '+(y+Math.floor((m-1+k)/12)),o,d,sold,rev,ads,prof,mar:rev?prof/rev:0,buy,buyQty,stock,flow,cum,st:cum<0?'minus':(prev<0?'hit':'plus')};
   });
-  const hit=rows.find(r=>r.cum>=0), pb=hit?hit.k+1:null;
+  const hit=rows.find(r=>r.cum>=-1e-8&&rows.slice(r.k).every(x=>x.cum>=-1e-8)), pb=hit?hit.k+1:null;
   let v,cls,why;
-  if(!valid){v='Недостаточно данных';cls='ok';why='Укажите положительную цену, процент выкупа и план заказов. Расчёт окупаемости пока недоступен.';}
+  if(!valid){v='Недостаточно данных';cls='ok';why='Проверьте цену, выкуп (0–100%, выше нуля), целые неотрицательные заказы, расходы и ставки. Расчёт окупаемости пока недоступен.';}
   else if(marginAfter<0.15){v='Не запускаем';cls='bad';why='Маржа после планового ДРР '+pct(marginAfter,1)+' — ниже 15%.';}
   else if(!pb||pb>4){v='Не запускаем';cls='bad';why=pb?'Окупается только на '+pb+'-й месяц — дольше 4 месяцев.':'Не окупается за 6 месяцев.';}
   else if(pb<=3){v='Запускаем — отлично';cls='good';why='Окупается за '+pb+' мес., маржа после ДРР '+pct(marginAfter,1)+'.';}
@@ -500,7 +500,7 @@ function renderPres(){
   const buyerPrice=wb?Math.round(p.price*(1-(p.spp||0)/100)):p.price;
   const tot=c.rows.reduce((a,r)=>({o:a.o+r.o,rev:a.rev+r.rev,prof:a.prof+r.prof}),{o:0,rev:0,prof:0});
   const comp=p.comp.filter(r=>r[0]||r[1]);
-  const kp=[['Цена'+(wb?' до СПП':''),rub(p.price)],...(wb?[['Цена для покупателя',rub(buyerPrice)]]:[]),['Себестоимость',rub(p.cost)],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа после планового ДРР',pct(c.marginAfter,1)],['Вложения на старте',rub(-c.start)],['Окупаемость',c.pb?c.pb+' мес.':'нет за 6 мес.'],['Выручка за 6 мес.',rub(tot.rev)],['Прибыль за 6 мес.',rub(tot.prof)]];
+  const kp=[['Цена'+(wb?' до СПП':''),rub(p.price)],...(wb?[['Цена для покупателя',rub(buyerPrice)]]:[]),['Себестоимость',rub(p.cost)],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа в 6-м месяце',c.valid?pct(c.marginAfter,1):'—'],['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Выручка за 6 мес.',rub(tot.rev)],['Прибыль за 6 мес.',rub(tot.prof)]];
   let h=`<div class="card"><div class="pres-hero"><div><div class="pres-main">${ph[0]?`<img src="${esc(ph[0])}" alt="">`:'Добавьте фото на вкладке «Расчёт»'}</div>${ph.length>1?`<div class="pres-thumbs">${ph.slice(1,6).map(s=>`<img src="${esc(s)}" alt="">`).join('')}</div>`:''}</div>
     <div style="display:flex;flex-direction:column;gap:14px"><div class="note">${MPN[p.mp]}${p.cat?' · '+esc(p.cat):''}${p.start?' · запуск '+esc(p.start.split('-').reverse().join('.')):''}</div>
     <h2 class="big">${esc(p.name||'Новый товар')}</h2>
@@ -514,24 +514,24 @@ function renderPres(){
   $('presBox').innerHTML=h;
 }
 function renderCalc(){
-  const p=P(), c=calc(p);if(!c.valid){$('verdict').className='verdict ok';$('verdict').textContent=c.why;$('kpis').innerHTML='';$('pay').innerHTML='';return;}
+  const p=P(), c=calc(p);
   $('verdict').className='verdict '+c.cls;
   $('verdict').innerHTML=`<div class="note">Решение</div><div class="v">${c.v}</div><div>${c.why}</div>`;
-  $('kpis').innerHTML=[['Вложения на старте',rub(-c.start)],['Окупаемость',c.pb?c.pb+' мес.':'нет за 6 мес.'],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа после планового ДРР',pct(c.marginAfter,1)]].concat(p.mp==='WB'?[['Цена для покупателя с СПП',rub(Math.round(p.price*(1-(p.spp||0)/100)))]]:[])
+  $('kpis').innerHTML=[['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа в 6-м месяце',c.valid?pct(c.marginAfter,1):'—']].concat(p.mp==='WB'?[['Цена для покупателя с СПП',rub(Math.round(p.price*(1-(p.spp||0)/100)))]]:[])
     .map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
-  let h=`<thead><tr><th>Месяц</th><th>Заказы, шт</th><th>ДРР, %</th><th>Выкупы</th><th>Выручка</th><th>Реклама</th><th>Прибыль после рекламы</th><th>Маржа</th><th>Закуп</th><th>Денежный поток</th><th>Накопительно</th><th>Статус</th></tr></thead><tbody>`;
-  h+=`<tr class="start"><td>Старт: закуп на 3 мес. + запуск</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${rub(c.initBuy)}</td><td class="neg">${rub(c.start)}</td><td class="neg">${rub(c.start)}</td><td></td></tr>`;
+  let h=`<thead><tr><th>Месяц</th><th>Заказы, шт</th><th>ДРРЗ, %</th><th>Выкупы</th><th>Выручка</th><th>Реклама</th><th>Прибыль после рекламы</th><th>Маржа</th><th>Закуп, ₽</th><th>Остаток, шт.</th><th>Денежный поток</th><th>Накопительно</th><th>Статус</th></tr></thead><tbody>`;
+  h+=`<tr class="start"><td>Старт: закуп на 3 мес. + запуск</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${rub(c.initBuy)}</td><td>${num(p.months.slice(0,3).reduce((sum,[o])=>sum+o,0))}</td><td class="neg">${rub(c.start)}</td><td class="neg">${rub(c.start)}</td><td></td></tr>`;
   const T={o:0,sold:0,rev:0,ads:0,prof:0,buy:c.initBuy};
   c.rows.forEach(r=>{
     T.o+=r.o;T.sold+=r.sold;T.rev+=r.rev;T.ads+=r.ads;T.prof+=r.prof;T.buy+=r.buy;
-    const rc=r.st==='hit'?(r.k<3?'hit-good':(r.k===3?'hit-ok':'')):'';
-    const chip=r.st==='minus'?'<span class="chip bad">в минусе</span>':r.st==='hit'?`<span class="chip ${r.k<3?'good':r.k===3?'ok':'bad'}">окупился</span>`:'<span class="chip plain">в плюсе</span>';
+    const rc=c.valid&&r.st==='hit'?(r.k<3?'hit-good':(r.k===3?'hit-ok':'')):'';
+    const chip=!c.valid?'—':r.st==='minus'?'<span class="chip bad">в минусе</span>':r.st==='hit'?`<span class="chip ${r.k<3?'good':r.k===3?'ok':'bad'}">окупился</span>`:'<span class="chip plain">в плюсе</span>';
     h+=`<tr class="${rc}"><td>${r.k+1}. ${r.label}</td>
       <td><input class="in sm" data-m="${r.k}" data-j="0" type="number" value="${r.o}" aria-label="Заказы, месяц ${r.k+1}"></td>
       <td><input class="in sm" data-m="${r.k}" data-j="1" type="number" step="any" value="${r.d}" aria-label="ДРР, месяц ${r.k+1}"></td>
-      <td>${num(r.sold)}</td><td>${rub(r.rev)}</td><td>${rub(r.ads)}</td><td class="${r.prof<0?'neg':''}">${rub(r.prof)}</td><td>${pct(r.mar,1)}</td><td>${r.buy?rub(r.buy):'—'}</td><td>${rub(r.flow)}</td><td class="${r.cum<0?'neg':'pos'}"><b>${rub(r.cum)}</b></td><td>${chip}</td></tr>`;
+      <td>${num(r.sold)}</td><td>${rub(r.rev)}</td><td>${rub(r.ads)}</td><td class="${r.prof<0?'neg':''}">${rub(r.prof)}</td><td>${pct(r.mar,1)}</td><td>${r.buy?rub(r.buy):'—'}</td><td>${num(r.stock)}</td><td>${rub(r.flow)}</td><td class="${r.cum<0?'neg':'pos'}"><b>${rub(r.cum)}</b></td><td>${chip}</td></tr>`;
   });
-  h+=`<tr class="total"><td>Итого 6 месяцев</td><td>${num(T.o)}</td><td>${pct(T.ads/(T.o*p.price||1),0)}</td><td>${num(T.sold)}</td><td>${rub(T.rev)}</td><td>${rub(T.ads)}</td><td>${rub(T.prof)}</td><td>${pct(T.rev?T.prof/T.rev:0,1)}</td><td>${rub(T.buy)}</td><td></td><td>${rub(c.rows[5].cum)}</td><td></td></tr></tbody>`;
+  h+=`<tr class="total"><td>Итого 6 месяцев</td><td>${num(T.o)}</td><td>${pct(T.ads/(T.o*p.price||1),0)}</td><td>${num(T.sold)}</td><td>${rub(T.rev)}</td><td>${rub(T.ads)}</td><td>${rub(T.prof)}</td><td>${pct(T.rev?T.prof/T.rev:0,1)}</td><td>${rub(T.buy)}</td><td>${num(c.rows[5].stock)}</td><td>${rub(c.rows.reduce((sum,r)=>sum+r.flow,0))}</td><td>${rub(c.rows[5].cum)}</td><td></td></tr></tbody>`;
   $('pay').innerHTML=h;
   $('pay').querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{P().months[+el.dataset.m][+el.dataset.j]=parseFloat(el.value)||0;mark();renderCalc();renderRun();}));
 }
