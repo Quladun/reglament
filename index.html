@@ -435,7 +435,7 @@ function calc(p){
   let cum=-(initBuy+p.launch); const start=cum;let stock=p.months.slice(0,3).reduce((sum,[o])=>sum+o,0);
   const [y,m]=(p.start||'2026-01').split('-').map(Number);
   const rows=p.months.map(([o,d],k)=>{
-    const sold=Math.round(o*(Number.isFinite(b)?Math.max(0,Math.min(1,b)):0)), rev=sold*p.price, ads=(u.adBase==='sales'?rev:o*p.price)*d/100, prof=sold*unit-ads;
+    const sold=Math.round(o*(Number.isFinite(b)?Math.max(0,Math.min(1,b)):0)), rev=sold*p.price, ads=(u.adBase==='sales'?rev:o*p.price)*d/100;const logi=p.logiMode==='split'?o*Number(p.directLogi??0)+(o-sold)*Number(p.returnLogi??0):sold*u.logistics;const prof=sold*(unit+u.logistics)-logi-ads;
     const buyQty=k<3?0:Math.max(0,o-stock),buy=buyQty*p.cost;stock+=buyQty-sold;const flow=prof+sold*p.cost-buy,prev=cum;cum+=flow;
     return {k,label:MN[(m-1+k)%12]+' '+(y+Math.floor((m-1+k)/12)),o,d,sold,rev,ads,prof,mar:rev?prof/rev:0,buy,buyQty,stock,flow,cum,st:cum<0?'minus':(prev<0?'hit':'plus')};
   });
@@ -452,7 +452,7 @@ const CATS=JSON.parse(document.getElementById('cats').textContent);
 function catFind(mp,name){return (CATS[mp]||[]).find(r=>r[0].toLowerCase()===String(name).trim().toLowerCase());}
 function vol(p){return (p.dl||0)*(p.dw||0)*(p.dh||0)/1000;}
 function wbBase(v){if(v<=0)return 0;if(v<=0.2)return 23;if(v<=0.4)return 26;if(v<=0.6)return 29;if(v<=0.8)return 30;if(v<=1)return 32;return 46+Math.ceil(v-1)*14;}
-function wbLogi(p){const v=vol(p);if(!v)return null;const one=wbBase(v)*(p.whk||100)/100*(p.il||1), b=Math.min(Math.max((p.buy||100)/100,0.05),1);return {v,one,sale:one*(2/b-1)};}
+function wbLogi(p){const v=vol(p);if(!v)return null;const b=Number(p.buy)/100;if(!Number.isFinite(b)||b<=0||b>1)return null;const one=wbBase(v)*(p.whk??100)/100*(p.il??1);return {v,one,sale:one*(2/b-1)};}
 function renderCat(){
   const p=P(), list=CATS[p.mp]||[];
   $('catList').innerHTML=list.map(r=>`<option value="${esc(r[0])}">`).join('');
@@ -577,15 +577,15 @@ function renderRun(){
     <div class="f"><label for="r-runDate">Дата начала продаж (день 1)</label><input class="in" id="r-runDate" type="date" value="${esc(p.runDate||isoD(t0))}"></div>
     <div class="kpi"><span>Заказы: факт / план по заполненным дням</span><b class="${T.fon?(T.fo>=T.po?'pos':'neg'):''}">${T.fon?num(T.fo)+' / '+num(T.po):'—'}</b></div>
     <div class="kpi"><span>Выкупы: факт / план</span><b class="${T.pb||T.fb?(T.fb>=T.pb?'pos':'neg'):''}">${T.pb||T.fb?num(T.fb)+' / '+num(T.pb):'—'}</b></div>
-    <div class="kpi"><span>Реклама факт, ДРР</span><b>${T.fa?rub(T.fa)+(T.fo&&p.price?' · '+pct(T.fa/(T.fo*p.price),0):''):'—'}</b></div></div>`;
+    <div class="kpi"><span>Реклама факт, ДРР</span><b>${T.fa?rub(T.fa)+((p.adBase==='sales'?T.fb:T.fo)&&p.price?' · '+pct(T.fa/((p.adBase==='sales'?T.fb:T.fo)*p.price),0):''):'—'}</b></div></div>`;
   $('r-runDate').addEventListener('change',e=>{p.runDate=e.target.value;mark();renderRun();});
   const stage=d=>d<=4?'НЧ':d<=9?'НЧ + СЧ':d<=14?'НЧ + СЧ + ВЧ':d<=21?'Закрепление ключей':'Выход на план';
-  let h=`<thead><tr><th>День</th><th>Дата</th><th style="text-align:left">Этап</th><th>План заказов</th><th>Факт заказов</th><th>План выкупов</th><th>Факт выкупов</th><th>ДРР план</th><th>Бюджет план</th><th>Реклама факт, ₽</th><th>ДРР факт</th><th>Позиция: ${esc(p.keys[0][0])}</th><th>Позиция: ${esc(p.keys[1][0])}</th><th>Позиция: ${esc(p.keys[2][0])}</th></tr></thead><tbody>`;
+  let h=`<thead><tr><th>День</th><th>Дата</th><th style="text-align:left">Этап</th><th>План заказов</th><th>Факт заказов</th><th>План выкупов</th><th>Факт выкупов</th><th>${p.adBase==='sales'?'ДРР':'ДРРЗ'} план</th><th>Бюджет план</th><th>Реклама факт, ₽</th><th>${p.adBase==='sales'?'ДРР':'ДРРЗ'} факт</th><th>Позиция: ${esc(p.keys[0][0])}</th><th>Позиция: ${esc(p.keys[1][0])}</th><th>Позиция: ${esc(p.keys[2][0])}</th></tr></thead><tbody>`;
   for(let d=1;d<=30;d++){
     const t=t0+(d-1)*DAY,k=isoD(t),plan=o[d-1],pb=bo[d-1];
-    const drr=d<=7?0.4:d<=14?0.3:(+p.months[0][1]||0)/100, bud=plan*p.price*drr; T.o+=plan;T.b+=pb;T.bud+=bud;
+    const drr=(+p.months[0][1]||0)/100, bud=(p.adBase==='sales'?plan*Math.max(0,Math.min(1,Number(p.buy)/100||0)):plan)*p.price*drr; T.o+=plan;T.b+=pb;T.bud+=bud;
     const f=p.days[d]||{}, fc=has(f.o)?(+f.o>=plan?'goodcell':'badcell'):'', fb=fact[k], bc=has(fb)?(+fb>=pb?'goodcell':'badcell'):'';
-    const fd=has(f.a)&&has(f.o)&&+f.o>0&&p.price?(+f.a)/(+f.o*p.price):null;
+    const fdBase=p.adBase==='sales'?fb:f.o;const fd=has(f.a)&&has(fdBase)&&+fdBase>0&&p.price?(+f.a)/(+fdBase*p.price):null;
     const pos=j=>{const v=f['p'+j], ok=has(v)&&+v<=p.keys[j][2];return `<td class="${ok?'goodcell':''}"><input class="in sm" data-d="${d}" data-f="p${j}" type="number" value="${esc(v)}" aria-label="Позиция ключа ${j+1}, день ${d}"></td>`;};
     h+=`<tr class="${t===today?'today':''}"><td><b>${d}</b></td><td>${ddmm(t)}</td><td style="text-align:left">${stage(d)}</td><td>${plan}</td>
       <td class="${fc}"><input class="in sm" data-d="${d}" data-f="o" type="number" value="${esc(f.o)}" aria-label="Факт заказов, день ${d}"></td>
@@ -594,7 +594,7 @@ function renderRun(){
       <td><input class="in sm" data-d="${d}" data-f="a" type="number" value="${esc(f.a)}" aria-label="Расход на рекламу, день ${d}"></td>
       <td class="${fd===null?'':(fd<=drr?'goodcell':'badcell')}">${fd===null?'—':pct(fd,0)}</td>${pos(0)}${pos(1)}${pos(2)}</tr>`;
   }
-  h+=`<tr class="total"><td>Итого</td><td></td><td></td><td>${num(T.o)}</td><td>${T.fon?num(T.fo):'—'}</td><td>${num(T.b)}</td><td>${T.fb?num(T.fb):'—'}</td><td></td><td>${rub(T.bud)}</td><td>${T.fa?rub(T.fa):'—'}</td><td>${T.fa&&T.fo&&p.price?pct(T.fa/(T.fo*p.price),0):'—'}</td><td></td><td></td><td></td></tr></tbody>`;
+  h+=`<tr class="total"><td>Итого</td><td></td><td></td><td>${num(T.o)}</td><td>${T.fon?num(T.fo):'—'}</td><td>${num(T.b)}</td><td>${T.fb?num(T.fb):'—'}</td><td></td><td>${rub(T.bud)}</td><td>${T.fa?rub(T.fa):'—'}</td><td>${T.fa&&(p.adBase==='sales'?T.fb:T.fo)&&p.price?pct(T.fa/((p.adBase==='sales'?T.fb:T.fo)*p.price),0):'—'}</td><td></td><td></td><td></td></tr></tbody>`;
   $('days').innerHTML=h;
   $('days').querySelectorAll('input[data-d]').forEach(el=>el.addEventListener('change',()=>{const d=el.dataset.d;p.days[d]=p.days[d]||{};p.days[d][el.dataset.f]=el.value;mark();renderRun();}));
   $('days').querySelectorAll('input[data-cd]').forEach(el=>el.addEventListener('change',()=>{p.cal=p.cal||{};if(el.value==='')delete p.cal[el.dataset.cd];else p.cal[el.dataset.cd]=el.value;mark();renderRun();}));
@@ -613,7 +613,7 @@ function runStart(p){
 function calOrders(p){
   const m1=+p.months[0][0]||0, o=[];
   let s14=0;
-  for(let d=1;d<=14;d++){const v=m1?Math.max(1,Math.round(m1*0.33*d/105)):0;o.push(v);s14+=v;}
+  for(let d=1;d<=14;d++){const v=Math.round(m1*0.33*d*(d+1)/210)-Math.round(m1*0.33*(d-1)*d/210);o.push(v);s14+=v;}
   const rest=Math.max(0,m1-s14);
   for(let d=15;d<=30;d++){o.push(Math.round(rest*(d-14)/16)-Math.round(rest*(d-15)/16));}
   for(let k=1;k<6;k++){const mo=+p.months[k][0]||0;for(let d=1;d<=30;d++)o.push(Math.round(mo*d/30)-Math.round(mo*(d-1)/30));}
