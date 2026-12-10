@@ -252,6 +252,7 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
         <label>Товар <select id="launchProduct" required></select></label>
         <label>Дата начала продаж <input class="in" id="launchDate" type="date" required></label>
         <button class="btn main" id="launchMove" type="submit">Назначить дату</button>
+        <button class="btn" id="launchRemove" type="button" disabled>Удалить с календаря</button>
         <span class="status" id="launchStatus" role="status"></span>
       </form>
     </div>
@@ -789,7 +790,7 @@ function setWorkspaceControls(){
   $('launchConnect').hidden=!workspaceClient||!workspaceSheet||!!workspaceToken;
   $('launchRefresh').hidden=!workspaceToken;
   $('launchSync').hidden=!workspaceToken;
-  $('launchNewSave').disabled=!workspaceToken||workspaceBusy;
+  $('launchNewSave').disabled=!workspaceToken||workspaceBusy;$('launchRemove').disabled=!workspaceToken||workspaceBusy||!workspaceRows.size;
   $('launchNewStatus').textContent=workspaceToken?$('launchNewStatus').textContent:'Войдите через Google для добавления товаров.';
   $('launchScope').textContent=workspaceToken?'Единый календарь всех сотрудников Шабиевых · WB и Ozon · обновление каждые 30 секунд.':'Войдите через Google для просмотра общего календаря Шабиевых. Локальные черновики не являются общим календарём.';
 }
@@ -827,12 +828,12 @@ async function readWorkspace(){
     const previous=next.get(key);
     // A simultaneous save from the same base remains in the journal without replacing the accepted revision.
     if((parent||'')!==(previous?.revision||''))return;
-    next.set(key,{key,project,revision,row:index+2,p:{id,name,mp,runDate}});
+    const removed=runDate==='__REMOVED__';next.set(key,{key,project,revision,row:index+2,removed,p:{id,name,mp,runDate:removed?'':runDate}});
   });
   workspaceRows=next;
 }
 function collectLaunchItems(){
-  const items=new Map([...workspaceRows].map(([key,remote])=>[key,{key,project:remote.project,p:remote.p,remote}]));
+  const items=new Map([...workspaceRows].filter(([,remote])=>!remote.removed).map(([key,remote])=>[key,{key,project:remote.project,p:remote.p,remote}]));
   if(!workspaceToken)return [];
   return [...items.values()];
 }
@@ -856,7 +857,7 @@ function splitWorkspacePayload(product){
 }
 async function saveWorkspaceProduct(project,product,parent){
   const revision=crypto.randomUUID();
-  const values=[[project,String(product.id),launchName(product),product.mp,product.runDate||'',revision,parent||'',new Date().toISOString(),...splitWorkspacePayload(product)]];
+  const values=[[project,String(product.id),launchName(product),product.mp,product.calendarRemoved?'__REMOVED__':(product.runDate||''),revision,parent||'',new Date().toISOString(),...splitWorkspacePayload(product)]];
   await workspaceRequest('A:CB',{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values})
   },':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS');
@@ -874,6 +875,7 @@ async function uploadWorkspaceProducts(importOnly=false){
     let key=workspaceKey(workspaceProject,p.id);
     let baseline=workspaceBaseline[key];
     let existing=workspaceRows.get(key);
+    if(existing?.removed)continue;
     if(existing){
       const saved=await loadWorkspaceProduct(existing);
       if(JSON.stringify(saved)===JSON.stringify(p)){
@@ -990,7 +992,7 @@ function renderLaunches(){
   const selection=select.dataset.selectedKey;const typedDate=$('launchDate').value;const dateEditing=document.activeElement===$('launchDate')||$('launchDate').dataset.dirty==='1';
   select.innerHTML=launchItems.map((item,i)=>`<option value="${i}">${esc(launchLabel(item))}</option>`).join('');
   const selectedIndex=launchItems.findIndex(item=>item.key===selection);if(selectedIndex>=0)select.value=String(selectedIndex);select.dataset.selectedKey=launchItems[Number(select.value)]?.key||'';
-  $('launchMove').disabled=!workspaceToken||!launchItems.length;
+  $('launchMove').disabled=!workspaceToken||!launchItems.length||workspaceBusy;$('launchRemove').disabled=!workspaceToken||!launchItems.length||workspaceBusy;
   if(dateEditing&&selectedIndex>=0)$('launchDate').value=typedDate;else setLaunchFormDate();
 }
 function setLaunchFormDate(){
@@ -1022,7 +1024,7 @@ function moveLaunch(index,date){
       await readWorkspace();
       const current=workspaceRows.get(item.key);
       if(item.remote&&current?.revision!==item.remote.revision)throw Error('Запуск изменён коллегой. Выберите новую дату ещё раз.');
-      const p=item.remote?await loadWorkspaceProduct(current):clone(item.p);
+      if(current?.removed)throw Error('Товар уже удалён из календаря.');const p=item.remote?await loadWorkspaceProduct(current):clone(item.p);
       const expected=item.remote?current.revision:workspaceBaseline[item.key];
       if(current?.revision!==expected)throw Error('В Google уже есть другая версия этого товара. Откройте её из календаря.');
       // Several launches on the same day are allowed and highlighted.
@@ -1072,6 +1074,25 @@ $('launchNewForm').addEventListener('submit',async event=>{
   });
 });
 $('launchDate').addEventListener('input',()=>{$('launchDate').dataset.dirty='1';});
+$('launchRemove').addEventListener('click',async()=>{
+  const item=launchItems[Number($('launchProduct').value)];
+  if(!workspaceToken||workspaceBusy||!item?.remote)return;
+  if(!confirm('Удалить «'+launchName(item.p)+'» из общего календаря для всех сотрудников? Расчёт и история сохранятся.'))return;
+  $('launchRemove').disabled=true;
+  await workspaceTask(async()=>{
+    await readWorkspace();
+    const current=workspaceRows.get(item.key);
+    if(!current||current.removed||current.revision!==item.remote.revision)throw Error('Запись изменилась. Обновите календарь и повторите действие.');
+    const p=await loadWorkspaceProduct(current);
+    p.calendarRemoved=true;
+    p.calendarRemovedAt=new Date().toISOString();
+    const revision=await saveWorkspaceProduct(item.project,p,current.revision);
+    rememberWorkspace(item.key,revision);
+    $('launchDate').dataset.dirty='0';
+    $('launchStatus').textContent='Товар удалён из общего календаря. Расчёт сохранён.';
+    return 'Удалено из календаря для всех сотрудников';
+  });
+});
 $('launchForm').addEventListener('submit',event=>{
   event.preventDefault();
   moveLaunch(Number($('launchProduct').value),$('launchDate').value);
