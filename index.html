@@ -282,7 +282,7 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
     <div class="card" style="margin-top:18px">
       <h2>Окупаемость по месяцам</h2>
       <div class="scroll"><table id="pay"></table></div>
-      <div class="note">Первая партия — заказы на 3 месяца (консервативный запас). С 4-го месяца закупаем только дефицит до объёма заказов с учётом остатков. Допущение: невыкупленные товары возвращаются в оборот к следующему месяцу. ДРРЗ — реклама от суммы заказов, не от выручки. Денежный поток без задержки выплат и отсрочек поставщика.</div>
+      <div class="note">Первая партия — заказы на 3 месяца (консервативный запас). С 4-го месяца закупаем только дефицит до объёма заказов с учётом остатков. Допущение: невыкупленные товары возвращаются в оборот к следующему месяцу. База рекламы выбирается во вводных: ДРРЗ от заказов или ДРР от выручки. Денежный поток без задержки выплат и отсрочек поставщика.</div>
     </div>
   </section>
 
@@ -415,15 +415,27 @@ function mark(){if(view)return;
   if(LOCAL){$('st').textContent='Сохраняю в браузере…';clearTimeout(autoT);autoT=setTimeout(async()=>{S.savedAt=new Date().toISOString();$('st').textContent=(await persist())?'Сохранено в этом браузере':'Не удалось сохранить в браузере — скачайте файл';},700);return;}
   $('st').textContent=canSave?'Есть несохранённые изменения':'Изменения видны только вам';}
 
+function unitEconomics(p){
+  const b=Number(p.buy)/100, n=k=>Number(p[k]??0), detailed=p.logiMode==='split', separate=p.feeMode==='split', adBase=p.adBase==='sales'?'sales':'orders';
+  const fee=separate?n('acquiring')+n('lastMile'):n('extra');
+  const logistics=detailed?(b>0?(n('directLogi')+(1-b)*n('returnLogi'))/b:NaN):n('logi');
+  const fixed=n('cost')+logistics+n('other')+n('storagePerSale')+n('acceptancePerSale')+n('defectPerSale');
+  const rate=(n('comm')+fee+n('tax')+n('operatingPct'))/100;
+  const unit=n('price')*(1-rate)-fixed;
+  const adRate=b>0?(adBase==='sales'?1:1/b)*Number(p.months[5][1])/100:NaN;
+  const contribution=1-rate-adRate;
+  const target=m=>contribution>m?fixed/(contribution-m):NaN;
+  return {b,fee,logistics,fixed,rate,unit,adRate,adBase,breakEven:target(0),target15:target(.15),target20:target(.20),target25:target(.25),afterAds:unit-n('price')*adRate};
+}
 function calc(p){
-  const unit=p.price-p.cost-p.price*(p.comm+(p.extra||0))/100-p.logi-p.price*p.tax/100-p.other;
-  const b=Number(p.buy)/100, planDrr=p.months[5][1]/100;
-  const valid=Number.isFinite(p.price)&&p.price>0&&Number.isFinite(b)&&b>0&&b<=1&&[p.cost,p.comm,p.extra||0,p.logi,p.tax,p.other,p.launch].every(x=>Number.isFinite(x)&&x>=0)&&p.comm+(p.extra||0)+p.tax<=100&&p.months.every(([o,d])=>Number.isInteger(o)&&o>=0&&Number.isFinite(d)&&d>=0&&d<=100)&&p.months.some(m=>m[0]>0); const marginAfter=valid?(unit-p.price*planDrr/b)/p.price:NaN;
+  const u=unitEconomics(p),unit=u.unit;
+  const b=u.b, planDrr=p.months[5][1]/100;
+  const valid=Number.isFinite(p.price)&&p.price>0&&Number.isFinite(b)&&b>0&&b<=1&&[p.cost,p.comm,p.extra||0,p.logi,p.tax,p.other,p.launch].every(x=>Number.isFinite(x)&&x>=0)&&['acquiring','lastMile','directLogi','returnLogi','storagePerSale','acceptancePerSale','defectPerSale','operatingPct'].every(k=>Number.isFinite(Number(p[k]??0))&&Number(p[k]??0)>=0)&&Number.isFinite(u.logistics)&&u.rate<=1&&p.months.every(([o,d])=>Number.isInteger(o)&&o>=0&&Number.isFinite(d)&&d>=0&&d<=100)&&p.months.some(m=>m[0]>0); const marginAfter=valid?u.afterAds/p.price:NaN;
   const initBuy=(p.months[0][0]+p.months[1][0]+p.months[2][0])*p.cost;
   let cum=-(initBuy+p.launch); const start=cum;let stock=p.months.slice(0,3).reduce((sum,[o])=>sum+o,0);
   const [y,m]=(p.start||'2026-01').split('-').map(Number);
   const rows=p.months.map(([o,d],k)=>{
-    const sold=Math.round(o*(Number.isFinite(b)?b:0)), rev=sold*p.price, ads=o*p.price*d/100, prof=sold*unit-ads;
+    const sold=Math.round(o*(Number.isFinite(b)?Math.max(0,Math.min(1,b)):0)), rev=sold*p.price, ads=(u.adBase==='sales'?rev:o*p.price)*d/100, prof=sold*unit-ads;
     const buyQty=k<3?0:Math.max(0,o-stock),buy=buyQty*p.cost;stock+=buyQty-sold;const flow=prof+sold*p.cost-buy,prev=cum;cum+=flow;
     return {k,label:MN[(m-1+k)%12]+' '+(y+Math.floor((m-1+k)/12)),o,d,sold,rev,ads,prof,mar:rev?prof/rev:0,buy,buyQty,stock,flow,cum,st:cum<0?'minus':(prev<0?'hit':'plus')};
   });
@@ -434,7 +446,7 @@ function calc(p){
   else if(!pb||pb>4){v='Не запускаем';cls='bad';why=pb?'Окупается только на '+pb+'-й месяц — дольше 4 месяцев.':'Не окупается за 6 месяцев.';}
   else if(pb<=3){v='Запускаем — отлично';cls='good';why='Окупается за '+pb+' мес., маржа после ДРР '+pct(marginAfter,1)+'.';}
   else{v='Запускаем — хорошо';cls='ok';why='Окупается на 4-й месяц, маржа после ДРР '+pct(marginAfter,1)+'.';}
-  return {unit,marginAfter,start,initBuy,rows,pb:valid?pb:null,v,cls,why,valid};
+  return {unit,u,marginAfter,start,initBuy,rows,pb:valid?pb:null,v,cls,why,valid,roi:valid&&p.cost>0?u.afterAds/p.cost:NaN};
 }
 const CATS=JSON.parse(document.getElementById('cats').textContent);
 function catFind(mp,name){return (CATS[mp]||[]).find(r=>r[0].toLowerCase()===String(name).trim().toLowerCase());}
@@ -454,9 +466,10 @@ function applyCat(){
   const p=LIVE(), r=catFind(p.mp,p.cat); if(!r)return;
   if(p.mp==='WB'){p.comm=r[1];}else{p.comm=r[1];p.extra=r[2];if(!vol(p))p.logi=r[3];}
 }
-function applyLogi(){const p=LIVE();if(p.mp!=='WB')return;const L=wbLogi(p);if(L)p.logi=Math.round(L.sale);}
+function applyLogi(){const p=LIVE();if(p.mp!=='WB'||p.logiMode==='split')return;const L=wbLogi(p);if(L)p.logi=Math.round(L.sale);}
 function renderLogiHint(){
   const p=P(), v=vol(p);
+  if(p.logiMode==='split'){$('logiHint').textContent='Раздельная логистика: прямая на каждый заказ, обратная на невыкуп. Общая сумма исключена.';return;}
   if(p.mp==='WB'){const L=wbLogi(p);
     $('logiHint').innerHTML=L?`Объём <b>${v.toFixed(2).replace('.',',')} л</b> · тариф WB ${wbBase(v)} ₽ × склад ${p.whk}% × ИЛ ${String(p.il).replace('.',',')} = <b>${Math.round(L.one)} ₽</b> за отправку · с обратной логистикой невыкупов <b>${Math.round(L.sale)} ₽</b> на продажу — подставлено в «Логистика на продажу». Тарифы короба: до 1 л — 23–32 ₽, свыше — 46 ₽ + 14 ₽ за литр; коэффициент склада и ИЛ сверяйте в ЛК.`
       :'Заполните габариты упаковки — логистика посчитается по тарифу WB.';}
@@ -464,20 +477,24 @@ function renderLogiHint(){
 }
 function inputsFor(mp){
   const L=[['name','Товар','text'],['start','Месяц запуска','month'],['price',mp==='WB'?'Цена до СПП, ₽':'Цена продажи, ₽'],...(mp==='WB'?[['spp','СПП, %']]:[]),['cost','Себестоимость, ₽'],['comm',mp==='WB'?'Комиссия WB, %':'Комиссия Ozon (FBO), %']];
-  if(mp==='Ozon')L.push(['extra','Эквайринг и последняя миля, %']);
+  L.push(['feeMode','Расчёт дополнительных комиссий','feeMode'],['extra','Доп. комиссии / эквайринг и последняя миля вместе, %'],['acquiring','Эквайринг отдельно, %'],['lastMile','Последняя миля отдельно, %']);
   L.push(['dl','Длина упаковки, см'],['dw','Ширина, см'],['dh','Высота, см']);
   if(mp==='WB')L.push(['whk','Коэф. склада, %'],['il','Индекс локализации']);
-  L.push(['logi','Логистика на продажу, ₽'],['tax','Налог, %'],['other','Прочие расходы на 1 шт, ₽'],['buy','% выкупа'],['launch','Расходы на запуск, ₽']);
+  L.push(['logiMode','Метод логистики','logiMode'],['logi','Логистика вместе на продажу, ₽'],['directLogi','Прямая доставка на заказ, ₽'],['returnLogi','Обратная доставка на невыкуп, ₽'],['storagePerSale','Хранение на продажу, ₽'],['acceptancePerSale','Приёмка на продажу, ₽'],['defectPerSale','Ожидаемые потери от брака на продажу, ₽'],['operatingPct','Операционные расходы от выручки, %'],['tax','Налог от выручки, % (допущение)'],['other','Прочие расходы на продажу, ₽'],['buy','% выкупа'],['adBase','База рекламных расходов','adBase'],['launch','Расходы на запуск, ₽']);
   return L;
 }
 function renderInputs(){
   const p=P();
-  $('inputs').innerHTML=inputsFor(p.mp).map(([k,l,t])=>`<div class="f"><label for="i-${k}">${l}</label><input class="in" id="i-${k}" data-k="${k}" type="${t||'number'}" value="${esc(p[k])}" step="any"></div>`).join('');
+  const choices={feeMode:[['combined','Общая ставка (старый расчёт)'],['split','Раздельно']],logiMode:[['combined','Общая сумма (старый расчёт)'],['split','Прямая и обратная отдельно']],adBase:[['orders','От заказов (ДРРЗ)'],['sales','От выручки (ДРР)']]};
+  $('inputs').innerHTML=inputsFor(p.mp).map(([k,l,t])=>`<div class="f"><label for="i-${k}">${l}</label>${choices[t]?`<select class="in" id="i-${k}" data-k="${k}">${choices[t].map(([v,label])=>`<option value="${v}" ${(p[k]||choices[t][0][0])===v?'selected':''}>${label}</option>`).join('')}</select>`:`<input class="in" id="i-${k}" data-k="${k}" type="${t||'number'}" value="${esc(p[k]??(t?'':0))}" step="any">`}</div>`).join('')+'<div class="hint" style="grid-column:1/-1">В раздельном режиме общая ставка или сумма не учитывается. Новые расходы вводите только если они ещё не включены в прочие. Нулевые значения означают отсутствие дополнительных расходов в модели, а не подтверждение из TrueStats.</div>';
+  const modeFields=()=>{for(const k of ['extra','acquiring','lastMile','logi','directLogi','returnLogi']){const e=$('i-'+k);if(e)e.disabled=!!view||(k==='extra'?p.feeMode==='split':k==='acquiring'||k==='lastMile'?p.feeMode!=='split':k==='logi'?p.logiMode==='split':p.logiMode!=='split');}};
+  modeFields();
+  $('inputs').querySelectorAll('select').forEach(el=>el.addEventListener('change',()=>{p[el.dataset.k]=el.value;modeFields();mark();renderCalc();renderRun();renderPres();}));
   $('inputs').querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{
     const k=el.dataset.k; p[k]=el.type==='number'?(parseFloat(el.value)||0):el.value; mark();
     if(k==='name'){renderProds();$('h').textContent=p.name||'Новый товар';}
     if(['dl','dw','dh','whk','il','buy'].includes(k)&&p.mp==='WB'){applyLogi();const li=$('i-logi');if(li&&wbLogi(p))li.value=p.logi;renderLogiHint();}
-    renderCalc();renderRun();
+    renderCalc();renderRun();renderPres();
   }));
 }
 function renderPhotos(){
@@ -517,9 +534,9 @@ function renderCalc(){
   const p=P(), c=calc(p);
   $('verdict').className='verdict '+c.cls;
   $('verdict').innerHTML=`<div class="note">Решение</div><div class="v">${c.v}</div><div>${c.why}</div>`;
-  $('kpis').innerHTML=[['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа в 6-м месяце',c.valid?pct(c.marginAfter,1):'—']].concat(p.mp==='WB'?[['Цена для покупателя с СПП',rub(Math.round(p.price*(1-(p.spp||0)/100)))]]:[])
+  $('kpis').innerHTML=[['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа в 6-м месяце',c.valid?pct(c.marginAfter,1):'—'],['Прибыль на продажу после рекламы (6-й мес.)',c.valid?rub(c.u.afterAds):'—'],['ROI на себестоимость (6-й мес.)',pct(c.roi,1)],['Цена безубыточности',c.valid?rub(c.u.breakEven):'—'],['Цена для маржи 15%',c.valid?rub(c.u.target15):'—'],['Цена для маржи 20%',c.valid?rub(c.u.target20):'—'],['Цена для маржи 25%',c.valid?rub(c.u.target25):'—']].concat(p.mp==='WB'?[['Цена для покупателя с СПП',rub(Math.round(p.price*(1-(p.spp||0)/100)))]]:[])
     .map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
-  let h=`<thead><tr><th>Месяц</th><th>Заказы, шт</th><th>ДРРЗ, %</th><th>Выкупы</th><th>Выручка</th><th>Реклама</th><th>Прибыль после рекламы</th><th>Маржа</th><th>Закуп, ₽</th><th>Остаток, шт.</th><th>Денежный поток</th><th>Накопительно</th><th>Статус</th></tr></thead><tbody>`;
+  let h=`<thead><tr><th>Месяц</th><th>Заказы, шт</th><th>${c.u.adBase==='sales'?'ДРР':'ДРРЗ'}, %</th><th>Выкупы</th><th>Выручка</th><th>Реклама</th><th>Прибыль после рекламы</th><th>Маржа</th><th>Закуп, ₽</th><th>Остаток, шт.</th><th>Денежный поток</th><th>Накопительно</th><th>Статус</th></tr></thead><tbody>`;
   h+=`<tr class="start"><td>Старт: закуп на 3 мес. + запуск</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${rub(c.initBuy)}</td><td>${num(p.months.slice(0,3).reduce((sum,[o])=>sum+o,0))}</td><td class="neg">${rub(c.start)}</td><td class="neg">${rub(c.start)}</td><td></td></tr>`;
   const T={o:0,sold:0,rev:0,ads:0,prof:0,buy:c.initBuy};
   c.rows.forEach(r=>{
@@ -531,7 +548,7 @@ function renderCalc(){
       <td><input class="in sm" data-m="${r.k}" data-j="1" type="number" step="any" value="${r.d}" aria-label="ДРР, месяц ${r.k+1}"></td>
       <td>${num(r.sold)}</td><td>${rub(r.rev)}</td><td>${rub(r.ads)}</td><td class="${r.prof<0?'neg':''}">${rub(r.prof)}</td><td>${pct(r.mar,1)}</td><td>${r.buy?rub(r.buy):'—'}</td><td>${num(r.stock)}</td><td>${rub(r.flow)}</td><td class="${r.cum<0?'neg':'pos'}"><b>${rub(r.cum)}</b></td><td>${chip}</td></tr>`;
   });
-  h+=`<tr class="total"><td>Итого 6 месяцев</td><td>${num(T.o)}</td><td>${pct(T.ads/(T.o*p.price||1),0)}</td><td>${num(T.sold)}</td><td>${rub(T.rev)}</td><td>${rub(T.ads)}</td><td>${rub(T.prof)}</td><td>${pct(T.rev?T.prof/T.rev:0,1)}</td><td>${rub(T.buy)}</td><td>${num(c.rows[5].stock)}</td><td>${rub(c.rows.reduce((sum,r)=>sum+r.flow,0))}</td><td>${rub(c.rows[5].cum)}</td><td></td></tr></tbody>`;
+  h+=`<tr class="total"><td>Итого 6 месяцев</td><td>${num(T.o)}</td><td>${pct(T.ads/((c.u.adBase==='sales'?T.rev:T.o*p.price)||1),1)}</td><td>${num(T.sold)}</td><td>${rub(T.rev)}</td><td>${rub(T.ads)}</td><td>${rub(T.prof)}</td><td>${pct(T.rev?T.prof/T.rev:0,1)}</td><td>${rub(T.buy)}</td><td>${num(c.rows[5].stock)}</td><td>${rub(c.rows.reduce((sum,r)=>sum+r.flow,0))}</td><td>${rub(c.rows[5].cum)}</td><td></td></tr></tbody>`;
   $('pay').innerHTML=h;
   $('pay').querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{P().months[+el.dataset.m][+el.dataset.j]=parseFloat(el.value)||0;mark();renderCalc();renderRun();}));
 }
@@ -604,7 +621,7 @@ function calOrders(p){
 }
 function calPlan(p){
   if(p.lag==null||p.lag==='')p.lag=4;
-  const o=calOrders(p), b=Math.min(Math.max((+p.buy||100)/100,0),1), lag=Math.max(0,Math.round(+p.lag||0));
+  const o=calOrders(p), b=Math.min(Math.max((Number(p.buy)||0)/100,0),1), lag=Math.max(0,Math.round(+p.lag||0));
   const n=o.length+lag, bo=new Array(n).fill(0);
   let cum=0,prev=0;
   for(let i=0;i<n;i++){const src=i-lag; if(src>=0&&src<o.length)cum+=o[src]; const r=Math.round(cum*b); bo[i]=r-prev; prev=r;}
