@@ -1,5 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
 <title>Запуск новых товаров · Шабиевы</title>
+<meta name="shb-release" content="v37-stage1">
 <meta name="launch-project" content="Шабиевы">
 <meta name="launch-spreadsheet" content="1iJGYy-BPa85rwWdbtGZwbQJdnsTcyTjW9n5W2s2O8rk">
 <meta name="launch-google-client" content="509012515337-redtkken48671umgeojq723n56a4dulj.apps.googleusercontent.com">
@@ -7,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap">
 <style id="css">
+.run-drr,.cal-head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.order-field{display:flex;flex-direction:column;font-size:11px;gap:4px;margin:6px 0}.order-field .in{width:100%;box-sizing:border-box}.mobile-wd{display:none}#calError,#runDrrError{color:#c44}.cal .cell{min-width:0}.cal .wk{display:flex;flex-direction:column;justify-content:center}.cal .cell input{max-width:100%}#runDrrSummary{margin:12px 0}#runCoverage,#runDrrSaved{display:block}.pane#data textarea,.pane#ab textarea{box-sizing:border-box}.product-empty[hidden]{display:none!important}@media(max-width:640px){.cal{grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important}.cal .dh,.cal .off{display:none}.mobile-wd{display:inline}.cal .wk{grid-column:1/-1}.calwrap{overflow:visible}}
+
 /* Layout: one column of soft rounded cards, tab bar on top; tables without grid lines, rows separated by tint */
 :root{
   --bg:#F3F1EC; --card:#FFFFFF; --soft:#F7F5F0; --ink:#26302B; --muted:#6E7770; --line:#E7E3DA;
@@ -199,16 +202,19 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-t="calc" aria-selected="true">Расчёт и окупаемость</button>
     <button class="tab" role="tab" data-t="run" aria-selected="false">Новинка 30 дней</button>
+    <button class="tab" role="tab" data-t="hypotheses" aria-controls="hypotheses" aria-selected="false">Гипотезы</button><button class="tab" data-t="ab">АБ-тесты</button><button class="tab" data-t="data">Данные</button>
     <button class="tab" role="tab" data-t="launches" aria-controls="launches" aria-selected="false">Календарь запусков</button>
     <button class="tab" role="tab" data-t="cal" aria-selected="false">Календарь выкупов</button>
     <button class="tab" role="tab" data-t="niche" aria-selected="false">Аналитика</button>
     <button class="tab" role="tab" data-t="rules" aria-selected="false">Регламент</button>
     <button class="tab" role="tab" data-t="pres" aria-selected="false">Презентация</button>
     <button class="tab" role="tab" data-t="hist" aria-selected="false">История</button>
-    <button class="tab" role="tab" data-t="hypotheses" aria-controls="hypotheses" aria-selected="false">Гипотезы</button>
+
   </div>
 
-  <section id="hypotheses" class="pane" hidden>
+<section id="data" class="pane" hidden><div class="card"><h2>Данные SHB</h2><div class="savebox"><button class="btn" id="dataConnect">Вход Google</button><button class="btn" id="dataRefresh">Обновить общие записи</button><button class="btn" id="dataImport">Открыть HTML / JSON</button><button class="btn" id="dataExport">Скачать JSON</button><button class="btn" id="dataHtml">Скачать HTML</button></div><p id="dataStatus" role="status"></p><label>Импорт JSON<textarea id="dataText" class="in" rows="4" style="width:100%"></textarea></label><button class="btn" id="dataPaste">Импортировать</button></div></section>
+<section id="ab" class="pane" hidden><div class="card"><h2>АБ-тесты обложек</h2><p class="note">Локальные тесты в этом браузере. CTR сравнивается без оценки статистической значимости.</p><div class="savebox"><select id="abSelect"></select><button class="btn" id="abNew">Новый тест</button><button class="btn" id="abRefresh">Обновить список</button></div><label>Артикул <input id="abArticle" class="in" type="text"></label><div class="grid"><div><h3>Фото A</h3><img id="abPreviewA" style="max-width:180px;max-height:220px" hidden><input id="abFileA" type="file" accept="image/jpeg,image/png,image/webp"><input class="in" id="abUrlA" placeholder="HTTPS-ссылка"><label>CTR A, % <input class="in" id="abCtrA" inputmode="decimal"></label></div><div><h3>Фото B</h3><img id="abPreviewB" style="max-width:180px;max-height:220px" hidden><input id="abFileB" type="file" accept="image/jpeg,image/png,image/webp"><input class="in" id="abUrlB" placeholder="HTTPS-ссылка"><label>CTR B, % <input class="in" id="abCtrB" inputmode="decimal"></label></div></div><p id="abResult"></p><button class="btn main" id="abSave">Сохранить тест</button><div class="card"><h3>Из ChatGPT / Codex</h3><textarea id="abJson" class="in" rows="4" style="width:100%"></textarea><button class="btn" id="abImport">Импорт JSON</button><input id="abJsonFile" type="file" accept="application/json,.json"><button class="btn" id="abPrompt">Скопировать запрос для Codex</button><a href="https://chatgpt.com/" target="_blank" rel="noopener">Открыть ChatGPT</a></div><p id="abStatus" role="status"></p></div></section>
+  <section id="hypotheses" class="pane" hidden><div class="card" style="margin-bottom:16px"><h2>Гипотеза из плана запуска</h2><div class="savebox"><button class="btn main" id="hypManualStart">Открыть выбранный расчёт</button><select id="hypManualList"></select></div><details open><summary>Ручные вводные · до / после</summary><div class="scroll"><table><thead><tr><th>Показатель</th><th>До</th><th>После</th></tr></thead><tbody id="hypManualFields"></tbody></table></div></details><p id="hypManualStatus"></p><div class="scroll"><table><thead><tr><th>Показатель</th><th>До</th><th>После</th><th>Изменение</th></tr></thead><tbody id="hypManualOutput"></tbody></table></div><input class="in" id="hypManualName" placeholder="Название"><input class="in" id="hypManualNote" placeholder="Комментарий"><button class="btn" id="hypManualSave" disabled>Сохранить локально</button></div>
     <div class="card" style="padding:0;overflow:hidden">
       <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1&v=shb-catalog-2" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
     </div>
@@ -284,48 +290,46 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
       <div class="scroll"><table id="pay"></table></div>
       <div class="note">Первая партия — заказы на 3 месяца (консервативный запас). С 4-го месяца закупаем только дефицит до объёма заказов с учётом остатков. Допущение: невыкупленные товары возвращаются в оборот к следующему месяцу. База рекламы выбирается во вводных: ДРРЗ от заказов или ДРР от выручки. Денежный поток без задержки выплат и отсрочек поставщика.</div>
     </div>
-  </section>
+<div class="card" style="margin-top:18px"><h2>Календарь выкупов</h2><small id="calcBuyDate"></small><div id="calcBuyKpis" class="kpis"></div><div id="calcBuyRows"></div><button class="btn" id="calcBuyOpen">Открыть календарь</button></div>  </section>
 
   <section id="run" class="pane" hidden>
-    <div class="verdict" id="newB" style="margin-bottom:18px"></div>
-    <div class="grid">
-      <div class="card">
-        <h2>Ключи для закрепления</h2>
-        <div class="keys" id="keys"></div>
-      </div>
-      <div class="card">
-        <h2>Отзывы</h2>
-        <div class="kpis" id="revk"></div>
-      </div>
+    <div class="card product-empty" hidden>
+      <h2>Новинка 30 дней</h2>
+      <p>Загрузите товары, чтобы открыть расчёт.</p>
+      <div class="savebox"><button type="button" class="btn main" data-run-load>Загрузить данные</button></div>
+      <div data-run-message role="status"></div>
     </div>
-    <div class="card" style="margin-top:18px">
-      <h2>Новинка 30 дней: план и факт по дням</h2>
-      <div class="scroll"><table id="days"></table></div>
-      <div class="note">Товар считается новинкой 30 дней с начала продаж. Каждый день вписывайте факт: заказы, выкупы, расход на рекламу и позиции по ключам. Выкупы общие с вкладкой «Календарь выкупов». Дни 1–14 — лесенка заказов, 10–21 — закрепление ключей, 22–30 — выход на план.</div>
+    <div class="card run-card">
+      <div class="launch-toolbar"><div><h2>Расчёт на 30 дней</h2><small id="runPeriod"></small></div><button type="button" class="btn" data-run-load>Загрузить данные</button></div>
+      <div data-run-message role="status"></div>
+      <div class="run-drr">
+        <div class="f"><label for="runDrrBasis">Считать ДРР</label>
+          <select id="runDrrBasis" class="in"><option value="orders">От суммы заказов</option><option value="sales">От продаж с учётом выкупа</option></select>
+        </div>
+        <div class="f"><label for="runDrrRate">Плановый ДРР, %</label>
+          <input class="in" id="runDrrRate" type="text" inputmode="decimal" autocomplete="off" aria-describedby="runDrrError runDrrSummary">
+        </div>
+        <button type="button" class="btn" id="runDrrReset" hidden>Вернуть график</button>
+      </div>
+      <p id="runDrrError" role="alert"></p>
+      <div class="scroll"><table id="runTotals"><thead><tr><th>Показатель</th><th>План на 30 дней</th><th>Факт из данных</th></tr></thead><tbody></tbody></table></div>
+      <div id="runDrrSummary" aria-live="polite"></div>
+      <small id="runDrrSaved" role="status"></small>
+      <small id="runCoverage"></small>
     </div>
   </section>
 
+
   <section id="cal" class="pane" hidden>
-    <div class="grid">
-      <div class="card">
-        <h2>Вводные календаря</h2>
-        <div class="fields" id="calF"></div>
-        <div class="hint">План заказов берётся из таблицы окупаемости: первые 14 дней — лесенка с вкладки «Новинка 30 дней», дальше — ровный темп до плана месяца. Выкуп случается не в день заказа, а через срок доставки, поэтому выкупы сдвинуты на заданное число дней и умножены на % выкупа.</div>
+    <div class="card product-empty" hidden><h2>Календарь выкупов</h2><p>Добавьте товар, чтобы увидеть ожидаемые выкупы по датам.</p><div class="savebox"><button type="button" class="btn main" data-add-product>Добавить товар</button><button type="button" class="btn" data-import-products>Открыть файл</button></div></div>
+    <div class="card">
+      <div class="cal-head">
+        <div><h2 id="calH">Календарь выкупов</h2><small class="status">Включайте органику в факт заказов.</small></div>
+        <label class="f">Начало периода<input class="in" type="date" id="c-runDate"></label>
       </div>
-      <div class="card">
-        <h2>Сколько выкупов нужно</h2>
-        <div class="kpis" id="calK"></div>
-      </div>
-    </div>
-    <div class="card" style="margin-top:18px">
-      <h2 id="calH">Первый месяц по дням</h2>
-      <div class="legend"><span><i class="l14"></i>Окно 14 дней</span><span><i class="good"></i>Факт ≥ плана</span><span><i class="bad"></i>Факт ниже плана</span></div>
+      <div class="kpis" id="calK"></div>
+      <div id="calError" role="alert"></div>
       <div class="calwrap"><div class="cal" id="calG"></div></div>
-      <div class="note">В каждом дне: крупно — план выкупов, ниже — план заказов на эту дату. В поле внизу вписывайте фактические выкупы из ЛК.</div>
-    </div>
-    <div class="card" style="margin-top:18px">
-      <h2>Норма выкупов по месяцам</h2>
-      <div class="scroll"><table id="calM"></table></div>
     </div>
   </section>
 
@@ -480,6 +484,7 @@ function inputsFor(mp){
   L.push(['feeMode','Расчёт дополнительных комиссий','feeMode'],['extra','Доп. комиссии / эквайринг и последняя миля вместе, %'],['acquiring','Эквайринг отдельно, %'],['lastMile','Последняя миля отдельно, %']);
   L.push(['dl','Длина упаковки, см'],['dw','Ширина, см'],['dh','Высота, см']);
   if(mp==='WB')L.push(['whk','Коэф. склада, %'],['il','Индекс локализации']);
+  L.push(['lag','Дней от заказа до выкупа']);
   L.push(['logiMode','Метод логистики','logiMode'],['logi','Логистика вместе на продажу, ₽'],['directLogi','Прямая доставка на заказ, ₽'],['returnLogi','Обратная доставка на невыкуп, ₽'],['storagePerSale','Хранение на продажу, ₽'],['acceptancePerSale','Приёмка на продажу, ₽'],['defectPerSale','Ожидаемые потери от брака на продажу, ₽'],['operatingPct','Операционные расходы от выручки, %'],['tax','Налог от выручки, % (допущение)'],['other','Прочие расходы на продажу, ₽'],['buy','% выкупа'],['adBase','База рекламных расходов','adBase'],['launch','Расходы на запуск, ₽']);
   return L;
 }
@@ -554,66 +559,171 @@ function renderCalc(){
 }
 function median(a){a=a.filter(x=>x>0).sort((x,y)=>x-y);if(!a.length)return 0;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 const revProg=mp=>mp==='WB'?'«Отзывы за баллы»':'«Баллы за отзывы»';
-function factSum(p){let t=0;for(const d in p.days){const v=p.days[d].o;if(v!==undefined&&v!=='')t+=+v;}return t;}
-function renderRun(){
-  const p=P();
-  $('keys').innerHTML=p.keys.map((k,i)=>`<div class="key"><span class="note">Ключ ${i+1} · ${esc(k[1])}</span>
-    <input class="in" data-ki="${i}" data-kj="0" value="${esc(k[0])}" aria-label="Ключ ${i+1}">
-    <div class="rowline"><span class="note">Цель, позиция</span><input class="in sm" data-ki="${i}" data-kj="2" type="number" value="${k[2]}" aria-label="Целевая позиция ключа ${i+1}"></div></div>`).join('');
-  $('keys').querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{p.keys[+el.dataset.ki][+el.dataset.kj]=el.type==='number'?(parseFloat(el.value)||0):el.value;mark();renderRun();}));
-  const med=median(p.comp.map(c=>+c[4]||0));
-  $('revk').innerHTML=`<div class="kpi"><span>Медиана отзывов конкурентов</span><b>${med?num(med):'—'}</b></div><div class="kpi"><span>Цель: 10% от конкурента</span><b>${med?num(Math.ceil(med*0.1)):'—'}</b></div>
-    <div class="kpi"><span>Факт отзывов</span><input class="in" id="revFact" type="number" value="${esc(p.revFact)}" aria-label="Факт отзывов"></div>
-    <div class="kpi"><span>Как набираем</span><div style="margin-top:4px">Программа ${revProg(p.mp)} с первого дня</div></div>`;
-  $('revFact').addEventListener('change',e=>{p.revFact=e.target.value;mark();});
-  const o=calOrders(p), bo=calPlan(p).bo, t0=runStart(p), DAY=86400000, fact=p.cal||{};
-  const nw=new Date(), today=Date.UTC(nw.getFullYear(),nw.getMonth(),nw.getDate()), dn=Math.floor((today-t0)/DAY)+1;
-  const has=v=>v!==undefined&&v!=='';
-  let T={o:0,b:0,bud:0,fo:0,fb:0,fa:0,po:0,pb:0,fon:0};
-  for(let d=1;d<=30;d++){const f=p.days[d]||{},k=isoD(t0+(d-1)*DAY);if(has(f.o)){T.fo+=+f.o;T.po+=o[d-1];T.fon++;}if(has(fact[k])){T.fb+=+fact[k];T.pb+=bo[d-1];}if(has(f.a))T.fa+=+f.a;}
-  const st=dn<1?`Старт ${ddmm(t0)} — через ${1-dn} дн.`:dn<=30?`Новинка · день ${dn} из 30 · осталось ${30-dn} дн.`:`Период новинки завершён ${ddmm(t0+29*DAY)}`;
-  const nb=$('newB'); nb.className='verdict '+(dn>=1&&dn<=30?'good':dn<1?'ok':'');
-  nb.innerHTML=`<div class="newrow"><div><div class="note">Статус товара</div><div class="v">${st}</div><div class="note">Новинка — 30 дней с начала продаж: ${ddmm(t0)} – ${ddmm(t0+29*DAY)}</div></div>
-    <div class="f"><label for="r-runDate">Дата начала продаж (день 1)</label><input class="in" id="r-runDate" type="date" value="${esc(p.runDate||isoD(t0))}"></div>
-    <div class="kpi"><span>Заказы: факт / план по заполненным дням</span><b class="${T.fon?(T.fo>=T.po?'pos':'neg'):''}">${T.fon?num(T.fo)+' / '+num(T.po):'—'}</b></div>
-    <div class="kpi"><span>Выкупы: факт / план</span><b class="${T.pb||T.fb?(T.fb>=T.pb?'pos':'neg'):''}">${T.pb||T.fb?num(T.fb)+' / '+num(T.pb):'—'}</b></div>
-    <div class="kpi"><span>Реклама факт, ДРР</span><b>${T.fa?rub(T.fa)+((p.adBase==='sales'?T.fb:T.fo)&&p.price?' · '+pct(T.fa/((p.adBase==='sales'?T.fb:T.fo)*p.price),0):''):'—'}</b></div></div>`;
-  $('r-runDate').addEventListener('change',e=>{p.runDate=e.target.value;mark();renderRun();});
-  const stage=d=>d<=4?'НЧ':d<=9?'НЧ + СЧ':d<=14?'НЧ + СЧ + ВЧ':d<=21?'Закрепление ключей':'Выход на план';
-  let h=`<thead><tr><th>День</th><th>Дата</th><th style="text-align:left">Этап</th><th>План заказов</th><th>Факт заказов</th><th>План выкупов</th><th>Факт выкупов</th><th>${p.adBase==='sales'?'ДРР':'ДРРЗ'} план</th><th>Бюджет план</th><th>Реклама факт, ₽</th><th>${p.adBase==='sales'?'ДРР':'ДРРЗ'} факт</th><th>Позиция: ${esc(p.keys[0][0])}</th><th>Позиция: ${esc(p.keys[1][0])}</th><th>Позиция: ${esc(p.keys[2][0])}</th></tr></thead><tbody>`;
-  for(let d=1;d<=30;d++){
-    const t=t0+(d-1)*DAY,k=isoD(t),plan=o[d-1],pb=bo[d-1];
-    const drr=(+p.months[0][1]||0)/100, bud=(p.adBase==='sales'?plan*Math.max(0,Math.min(1,Number(p.buy)/100||0)):plan)*p.price*drr; T.o+=plan;T.b+=pb;T.bud+=bud;
-    const f=p.days[d]||{}, fc=has(f.o)?(+f.o>=plan?'goodcell':'badcell'):'', fb=fact[k], bc=has(fb)?(+fb>=pb?'goodcell':'badcell'):'';
-    const fdBase=p.adBase==='sales'?fb:f.o;const fd=has(f.a)&&has(fdBase)&&+fdBase>0&&p.price?(+f.a)/(+fdBase*p.price):null;
-    const pos=j=>{const v=f['p'+j], ok=has(v)&&+v<=p.keys[j][2];return `<td class="${ok?'goodcell':''}"><input class="in sm" data-d="${d}" data-f="p${j}" type="number" value="${esc(v)}" aria-label="Позиция ключа ${j+1}, день ${d}"></td>`;};
-    h+=`<tr class="${t===today?'today':''}"><td><b>${d}</b></td><td>${ddmm(t)}</td><td style="text-align:left">${stage(d)}</td><td>${plan}</td>
-      <td class="${fc}"><input class="in sm" data-d="${d}" data-f="o" type="number" value="${esc(f.o)}" aria-label="Факт заказов, день ${d}"></td>
-      <td>${pb}</td><td class="${bc}"><input class="in sm" data-cd="${k}" type="number" value="${esc(fb)}" aria-label="Факт выкупов, день ${d}"></td>
-      <td>${pct(drr)}</td><td>${rub(bud)}</td>
-      <td><input class="in sm" data-d="${d}" data-f="a" type="number" value="${esc(f.a)}" aria-label="Расход на рекламу, день ${d}"></td>
-      <td class="${fd===null?'':(fd<=drr?'goodcell':'badcell')}">${fd===null?'—':pct(fd,0)}</td>${pos(0)}${pos(1)}${pos(2)}</tr>`;
-  }
-  h+=`<tr class="total"><td>Итого</td><td></td><td></td><td>${num(T.o)}</td><td>${T.fon?num(T.fo):'—'}</td><td>${num(T.b)}</td><td>${T.fb?num(T.fb):'—'}</td><td></td><td>${rub(T.bud)}</td><td>${T.fa?rub(T.fa):'—'}</td><td>${T.fa&&(p.adBase==='sales'?T.fb:T.fo)&&p.price?pct(T.fa/((p.adBase==='sales'?T.fb:T.fo)*p.price),0):'—'}</td><td></td><td></td><td></td></tr></tbody>`;
-  $('days').innerHTML=h;
-  $('days').querySelectorAll('input[data-d]').forEach(el=>el.addEventListener('change',()=>{const d=el.dataset.d;p.days[d]=p.days[d]||{};p.days[d][el.dataset.f]=el.value;mark();renderRun();}));
-  $('days').querySelectorAll('input[data-cd]').forEach(el=>el.addEventListener('change',()=>{p.cal=p.cal||{};if(el.value==='')delete p.cal[el.dataset.cd];else p.cal[el.dataset.cd]=el.value;mark();renderRun();}));
-  renderCal();
+function factSum(p){const t=runStart(p),end=isoD(t+13*86400000);return orderCalendarTotals(orderCalendarRows(p,t),isoD(t),end,launchToday()).orders;}
+function calendarEntries(p){
+  return Object.entries(p.cal||{}).filter(([date,v])=>
+    /^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date&&
+    (typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isSafeInteger(+v)&&+v>=0
+  ).sort(([a],[b])=>a.localeCompare(b)).map(([date,v])=>[date,+v]);
 }
+function orderCount(p,date,day){
+  const dated=p.days?.[date];
+  const v=dated&&Object.hasOwn(dated,'o')?dated.o:p.days?.[day]?.o;
+  return (typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isSafeInteger(+v)&&+v>=0?+v:undefined;
+}
+function orderCalendarRows(p,start){
+  const plan=new Map(calendarEntries({cal:p.ownBuyPlan}));
+  const dates=new Set(plan.keys());
+  const dayMs=86400000;
+  for(const [key,row] of Object.entries(p.days||{})){
+    if(row?.o==null)continue;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(key)&&Number.isFinite(Date.parse(key)))dates.add(key);
+    else if(Number.isFinite(start)&&/^[1-9]\d{0,3}$/.test(key))dates.add(new Date(start+(Number(key)-1)*dayMs).toISOString().slice(0,10));
+  }
+  return [...dates].sort().map(date=>({
+    date,plan:plan.get(date),orders:orderCount(p,date,1+(Date.parse(date)-start)/dayMs)
+  })).filter(r=>r.plan!=null||r.orders!=null);
+}
+function orderCalendarTotals(rows,start,end,asOf){
+  let plan=null,orders=null;
+  for(const r of rows){
+    if(r.date<start||r.date>end)continue;
+    if(r.plan!=null)plan=(plan??0)+r.plan;
+    if(r.date<=asOf&&r.orders!=null)orders=(orders??0)+r.orders;
+  }
+  return {plan,orders};
+}
+function hDecimal(value){const t=value.trim().replace(',','.');return /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)?Number(t):NaN;}
+function launchBuyFraction(p){
+  const buy=Number(p.buy)||0;
+  return Math.max(0,Math.min(100,buy))/100;
+}
+function launchRates(setting,buy){
+  if(setting.basis==='sales')return {orders:setting.rate*buy,sales:setting.rate};
+  return {orders:setting.rate,sales:buy>0?setting.rate/buy:null};
+}
+function launchPlan(p,orders){
+  const settings=p.runAds||{},buy=launchBuyFraction(p),price=Number(p.price)||0;
+  let orderValue=0,saleValue=0,budget=0;
+  const rows=orders.slice(0,30).map((count,index)=>{
+    const day=index+1;
+    const stageRate=day<=7?40:day<=14?30:Number(p.months[0][1])||0;
+    const override=settings.days?.[day];
+    const entry=settings.uniform||override||settings.common||{basis:'orders',rate:stageRate};
+    const rates=launchRates(entry,buy),ordered=count*price,sold=ordered*buy;
+    const spend=entry.rate/100*(entry.basis==='sales'?sold:ordered);
+    orderValue+=ordered;saleValue+=sold;budget+=spend;
+    return {rates,budget:spend,override:!!override};
+  });
+  return {rows,budget,buy,orders:orderValue>0?budget/orderValue*100:null,sales:saleValue>0?budget/saleValue*100:null};
+}
+const launchFormat=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+const launchPct=v=>Number.isFinite(v)?launchFormat.format(v)+'%':'—';
+const launchMoney=v=>launchFormat.format(v)+' ₽';
+let runLoading=false;
+function launchFacts(p,start,asOf=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date())){
+  const totals={orders:{sum:0,count:0},ownPlan:{sum:0,count:0},ownFact:{sum:0,count:0},spend:{sum:0,count:0}};
+  function add(total,value){
+    if(value==null||String(value).trim()===''||!Number.isFinite(Number(value)))return;
+    total.sum+=Number(value);total.count++;
+  }
+  for(let day=1;day<=30;day++){
+    const date=isoD(start+(day-1)*86400000);
+    add(totals.ownPlan,p.ownBuyPlan?.[date]);
+    if(date>asOf)continue;
+    const row={...p.days?.[day],...p.days?.[date]};
+    add(totals.orders,orderCount(p,date,day));
+    add(totals.ownFact,p.cal?.[date]);
+    add(totals.spend,row?.a);
+  }
+  return totals;
+}
+function wireLaunchDrr(p,orders,paint){
+  const basis=$('runDrrBasis'),input=$('runDrrRate'),reset=$('runDrrReset');
+  const error=$('runDrrError'),status=$('runDrrSaved');
+  basis.value=p.runAds?.basis||p.runAds?.uniform?.basis||'orders';
+  basis.disabled=input.disabled=reset.disabled=!!view||runLoading;
+  status.textContent='';
+  function draw(editing=false){
+    const plan=launchPlan(p,orders),uniform=p.runAds?.uniform;
+    const rate=uniform?launchRates(uniform,plan.buy)[basis.value]:plan[basis.value];
+    input.placeholder='По графику';
+    if(!editing)input.value=Number.isFinite(rate)?launchFormat.format(rate).replace(/\s/g,''):'';
+    input.removeAttribute('aria-invalid');
+    error.textContent='';
+    reset.hidden=!uniform;
+    paint(plan);
+  }
+  async function apply(uniform,editing=false){
+    if(view||runLoading||p!==LIVE())return;
+    const settings={...p.runAds,basis:basis.value,uniform};
+    p.runAds=settings;
+    draw(editing);
+    status.textContent='Сохраняю…';
+    S.savedAt=new Date().toISOString();const saved=await persist();
+    if(P()!==p||p.runAds!==settings||error.textContent)return;
+    status.textContent=LOCAL?(saved?'Сохранено в этом браузере':'Не удалось сохранить в браузере'):'Изменения внесены в расчёт';
+  }
+  input.oninput=()=>{
+    const raw=input.value.trim();
+    const rate=hDecimal(raw.replace(/%$/,'').trim());
+    if(raw&&(!Number.isFinite(rate)||rate<0)){
+      input.setAttribute('aria-invalid','true');
+      error.textContent='Введите неотрицательный процент. В расчёте пока прежняя ставка.';
+      status.textContent='';
+      return;
+    }
+    apply(raw?{basis:basis.value,rate}:null,true);
+  };
+  input.onblur=()=>{if(!error.textContent)draw();};
+  basis.onchange=()=>{
+    const current=p.runAds?.uniform;
+    // Keep the budget when switching bases, then hold the selected rate as buyout changes.
+    const buy=launchBuyFraction(p);
+    const converted=current&&buy>0?{basis:basis.value,rate:launchRates(current,buy)[basis.value]}:current;
+    apply(converted);
+  };
+  reset.onclick=()=>apply(null);
+  draw();
+}
+function renderRun(refreshCalendar=true){
+  const p=P();
+  if(!p)return;
+  const {o,bo}=calPlan(p),start=runStart(p),facts=launchFacts(p,start);
+  const sum30=list=>list.slice(0,30).reduce((sum,value)=>sum+value,0);
+  const orders=sum30(o),hasOrders=orders>0,priced=hasOrders&&p.price>0;
+  document.querySelectorAll('[data-run-load]').forEach(button=>button.disabled=!!view||runLoading);
+  const dateText=time=>new Date(time).toLocaleDateString('ru-RU',{timeZone:'UTC'});
+  $('runPeriod').textContent=(p.runDate||p.start)?dateText(start)+' – '+dateText(start+29*86400000):'';
+  const displayFact=(stat,format)=>stat.count?format(stat.sum):'—';
+  const makeRow=(label,plan,stat,format)=>'<tr><td>'+label+'</td><td>'+plan+'</td><td>'+displayFact(stat,format)+'</td></tr>';
+  wireLaunchDrr(p,o,plan=>{
+    $('runTotals').tBodies[0].innerHTML=makeRow('Заказы, шт',hasOrders?num(orders):'—',facts.orders,num)
+      +makeRow('Выкупы покупателей, шт',hasOrders?num(sum30(bo)):'—',{count:0},num)
+      +makeRow('Собственные выкупы, шт',displayFact(facts.ownPlan,num),facts.ownFact,num)
+      +makeRow('Расходы на рекламу, ₽',priced?launchMoney(plan.budget):'—',facts.spend,launchMoney);
+    $('runDrrSummary').textContent=priced?'ДРР от заказов '+launchPct(plan.orders)+' · от продаж '+launchPct(plan.sales)+' · выкуп '+launchPct(plan.buy*100):'Для расчёта бюджета нужны цена и план заказов первого месяца.';
+  });
+  $('runCoverage').textContent=[facts.orders,facts.ownFact,facts.spend].some(x=>x.count)?
+    'Дней с фактом из 30: заказы — '+facts.orders.count+', собственные выкупы — '+facts.ownFact.count+', реклама — '+facts.spend.count+'.':'Факт за период пока не загружен.';
+  if(refreshCalendar)renderCal();
+}
+
+
 const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const isoD=t=>new Date(t).toISOString().slice(0,10);
 const ddmm=t=>{const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');};
 function runStart(p){
   const r=String(p.runDate||'');
-  if(/^\d{4}-\d{2}-\d{2}$/.test(r)){const [y,m,d]=r.split('-').map(Number);return Date.UTC(y,m-1,d);}
+  if(validLaunchDate(r)){const [y,m,d]=r.split('-').map(Number);return Date.UTC(y,m-1,d);}
   if(/^\d{4}-\d{2}$/.test(p.start||'')){const [y,m]=p.start.split('-').map(Number);return Date.UTC(y,m-1,1);}
-  const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());
+  return Date.parse(launchToday()+'T00:00:00Z');
 }
 // план заказов на день запуска d (1..180): дни 1–14 — лесенка, 15–30 — ровно до плана месяца, дальше — план месяца / 30
 function calOrders(p){
   const m1=+p.months[0][0]||0, o=[];
   let s14=0;
-  for(let d=1;d<=14;d++){const v=Math.round(m1*0.33*d*(d+1)/210)-Math.round(m1*0.33*(d-1)*d/210);o.push(v);s14+=v;}
+  for(let d=1;d<=14;d++){const v=m1?Math.min(Math.max(0,m1-s14),Math.max(1,Math.round(m1*0.33*d/105))):0;o.push(v);s14+=v;}
   const rest=Math.max(0,m1-s14);
   for(let d=15;d<=30;d++){o.push(Math.round(rest*(d-14)/16)-Math.round(rest*(d-15)/16));}
   for(let k=1;k<6;k++){const mo=+p.months[k][0]||0;for(let d=1;d<=30;d++)o.push(Math.round(mo*d/30)-Math.round(mo*(d-1)/30));}
@@ -621,62 +731,90 @@ function calOrders(p){
 }
 function calPlan(p){
   if(p.lag==null||p.lag==='')p.lag=4;
-  const o=calOrders(p), b=Math.min(Math.max((Number(p.buy)||0)/100,0),1), lag=Math.max(0,Math.round(+p.lag||0));
+  const o=calOrders(p), b=launchBuyFraction(p), lag=Math.min(365,Math.max(0,Math.round(+p.lag||0)));
   const n=o.length+lag, bo=new Array(n).fill(0);
   let cum=0,prev=0;
   for(let i=0;i<n;i++){const src=i-lag; if(src>=0&&src<o.length)cum+=o[src]; const r=Math.round(cum*b); bo[i]=r-prev; prev=r;}
   return {o,bo,lag,b};
 }
+function showCalendarFacts(p,start,end,asOf=launchToday()){
+  const rows=orderCalendarRows(p,Date.parse(start));
+  const total=orderCalendarTotals(rows,start,end,asOf);
+  const fmtDay=day=>day.split('-').reverse().join('.');
+  const cell=(label,v)=>'<div class="kpi"><span>'+label+'</span><b>'+(v==null?'—':num(v)+' шт')+'</b></div>';
+  const summary=cell('План выкупов',total.plan)+cell('Факт заказов с учётом органики',total.orders);
+  $('calK').innerHTML=$('calcBuyKpis').innerHTML=summary;
+  $('calcBuyDate').textContent=fmtDay(start)+' – '+fmtDay(end);
+  const body=$('calcBuyRows'),open=body.querySelector?.('details')?.open;
+  body.innerHTML=rows.length?'<details><summary>По датам</summary><div class="scroll"><table><thead><tr><th>Дата</th><th>План выкупов</th><th>Факт заказов</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+fmtDay(r.date)+(r.date<start||r.date>end?' · вне периода':'')+'</td><td>'+(r.plan==null?'—':num(r.plan))+'</td><td>'+(r.orders==null?'—':num(r.orders))+'</td></tr>').join('')+'</tbody></table></div></details>':'';
+  if(open&&body.querySelector('details'))body.querySelector('details').open=true;
+  return rows;
+}
+function calendarWeek(week,rows,asOf){
+  const t=orderCalendarTotals(rows,week.start,week.end,asOf);
+  const show=(label,v)=>'<div class="order-field"><span>'+label+'</span><b>'+(v==null?'—':num(v))+'</b></div>';
+  return '<div class="dt">Неделя</div>'+show('План выкупов',t.plan)+show('Факт заказов',t.orders);
+}
 function renderCal(){
-  const p=P(); if(!p||!$('calG'))return;
-  if(p.lag==null||p.lag==='')p.lag=4; if(p.runDate==null)p.runDate=''; if(!p.cal||typeof p.cal!=='object')p.cal={};
-  const t0=runStart(p), {o,bo,lag,b}=calPlan(p), DAY=86400000;
-  const auto=!/^\d{4}-\d{2}-\d{2}$/.test(String(p.runDate||''));
-  $('calF').innerHTML=`<div class="f"><label for="c-runDate">Дата появления остатков (день 1)</label><input class="in" id="c-runDate" data-k="runDate" type="date" value="${esc(p.runDate||isoD(t0))}"></div>
-    <div class="f"><label for="c-lag">Дней от заказа до выкупа</label><input class="in" id="c-lag" data-k="lag" type="number" min="0" step="1" value="${esc(p.lag)}"></div>
-    <div class="f ro"><label>% выкупа (из «Расчёта»)</label><input class="in" readonly value="${esc(p.buy)}%" aria-label="% выкупа"></div>
-    <div class="f ro"><label>План заказов 1-го месяца</label><input class="in" readonly value="${num(+p.months[0][0]||0)} шт" aria-label="План заказов первого месяца"></div>`
-    +(auto?`<div class="hint" style="grid-column:1/-1">Дата не задана — взяли ${p.start?'1-е число месяца запуска':'сегодня'}. Укажите реальную дату, когда товар появится на складах.</div>`:'');
-  $('calF').querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('change',()=>{p[el.dataset.k]=el.type==='number'?Math.max(0,Math.round(parseFloat(el.value)||0)):el.value;mark();renderRun();}));
-  // показываем 30 дней первого месяца + хвост выкупов от заказов последних дней
-  const span=30+lag, fact=p.cal||{};
-  const now=new Date(), today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-  const sum=(a,f,t)=>a.slice(f,t).reduce((x,y)=>x+y,0);
-  let fs=0,ps=0,any=false;
-  for(let i=0;i<span;i++){const k=isoD(t0+i*DAY),v=fact[k];if(v!==undefined&&v!==''){any=true;fs+=+v;ps+=bo[i];}}
-  const b14=sum(bo,0,14+lag), bM=sum(bo,0,span), avg2=Math.round(sum(bo,30+lag,60+lag)/30*10)/10;
-  $('calK').innerHTML=[['Заказов за 14 дней запуска',num(sum(o,0,14))+' шт'],['Выкупов от этих заказов',num(b14)+' шт'],['Выкупов по заказам 1-го месяца',num(bM)+' шт'],['В день на 2-м месяце',String(avg2).replace('.',',')+' шт']]
-    .map(([a,v])=>`<div class="kpi"><span>${a}</span><b>${v}</b></div>`).join('')
-    +`<div class="kpi" style="grid-column:1/-1"><span>Факт против плана по заполненным дням</span><b class="${any?(fs>=ps?'pos':'neg'):''}">${any?num(fs)+' из '+num(ps)+' шт ('+(ps?pct(fs/ps):'—')+')':'—'}</b></div>`;
-  $('calH').textContent='Первый месяц по дням · '+ddmm(t0)+' – '+ddmm(t0+(span-1)*DAY);
-  // сетка: недели с понедельника
-  const wd0=(new Date(t0).getUTCDay()+6)%7;
-  let g=WD.map(w=>`<div class="dh">${w}</div>`).join('')+'<div class="dh wk">Неделя</div>';
-  let wb=0,wo=0,wf=0,wfAny=false,col=0;
-  const flush=()=>{g+=`<div class="cell wk"><span class="or">выкупов</span><div class="bv">${num(wb)}</div><span class="or">заказов ${num(wo)}</span>${wfAny?`<span class="or">факт ${num(wf)}</span>`:''}</div>`;wb=wo=wf=0;wfAny=false;col=0;};
-  for(let j=0;j<wd0;j++){g+='<div class="cell off"></div>';col++;}
+  const p=P();if(!p||!$('calG'))return;
+  const t0=runStart(p),DAY=86400000,asOf=launchToday();
+  // Retain the existing launch window, including any extra delivery days.
+  const span=30+Math.min(365,Math.max(0,Math.round(+(p.lag??4)||0)));
+  const start=isoD(t0),end=isoD(t0+(span-1)*DAY);
+  const picker=$('c-runDate');
+  picker.value=start;picker.disabled=!!view;
+  picker.onchange=()=>{
+    if(view||p!==LIVE())return;
+    if(!picker.value){picker.value=start;return;}
+    p.runDate=picker.value;S.savedAt=new Date().toISOString();mark();persist();renderRun();
+  };
+  const records=()=>showCalendarFacts(p,start,end,asOf);
+  const rows=records(),byDay=new Map(rows.map(r=>[r.date,r]));
+  $('calH').textContent='Календарь выкупов · '+ddmm(t0)+' – '+ddmm(t0+(span-1)*DAY);
+  const wd0=(new Date(t0).getUTCDay()+6)%7,weeks=[];
+  let g=WD.map(w=>'<div class="dh">'+w+'</div>').join('')+'<div class="dh">Итого</div>';
+  let week={start};
+  for(let j=0;j<wd0;j++)g+='<div class="cell off"></div>';
   for(let i=0;i<span;i++){
-    const t=t0+i*DAY,k=isoD(t),v=fact[k],has=v!==undefined&&v!=='';
-    const cls=['cell',i<14?'l14':'',t===today?'today':'',has?(+v>=bo[i]?'good':'bad'):''].filter(Boolean).join(' ');
-    const ord=i<o.length&&i<30?o[i]:0;
-    g+=`<div class="${cls}"><div class="dt"><b>${ddmm(t)}</b><span>${i<30?'день '+(i+1):'хвост'}</span></div>
-      <div class="bv">${num(bo[i])}<small>выкуп.</small></div><div class="or">${i<30?'заказов '+num(ord):'заказов уже нет'}</div>
-      <input class="in sm" data-cd="${k}" type="number" min="0" value="${esc(v)}" placeholder="факт" aria-label="Факт выкупов ${ddmm(t)}"></div>`;
-    wb+=bo[i];wo+=ord;if(has){wf+=+v;wfAny=true;}col++;
-    if(col===7)flush();
+    const t=t0+i*DAY,k=isoD(t),r=byDay.get(k),dow=(wd0+i)%7;
+    const field=(kind,label,v)=>`<label class="order-field"><span>${label}</span><input class="in sm" type="number" min="0" step="1" inputmode="numeric" data-entry="${kind}" data-cd="${k}" value="${v??''}" placeholder="—" aria-label="${label} ${ddmm(t)}" ${view?'disabled':''}></label>`;
+    g+=`<div class="cell${k===asOf?' today':''}"><div class="dt"><span class="mobile-wd">${WD[dow]} </span>${ddmm(t)}</div>
+      ${field('plan','План выкупов',r?.plan)}${field('orders','Факт заказов',r?.orders)}</div>`;
+    if(dow===6||i===span-1){
+      for(let j=dow;j<6;j++)g+='<div class="cell off"></div>';
+      week.end=k;
+      g+='<div class="cell wk" data-buy-week="'+weeks.length+'">'+calendarWeek(week,rows,asOf)+'</div>';
+      weeks.push(week);week={start:isoD(t+DAY)};
+    }
   }
-  if(col){for(;col<7;)g+='<div class="cell off"></div>',col++;flush();}
-  $('calG').innerHTML=g;
-  $('calG').querySelectorAll('input[data-cd]').forEach(el=>el.addEventListener('change',()=>{p.cal=p.cal||{};if(el.value==='')delete p.cal[el.dataset.cd];else p.cal[el.dataset.cd]=el.value;mark();renderRun();}));
-  // месяцы
-  let h='<thead><tr><th>Месяц</th><th>Даты</th><th>Заказы, шт</th><th>Выкупы, шт</th><th>Заказов в день</th><th>Выкупов в день</th><th>Выкупов в неделю</th></tr></thead><tbody>';
-  let T={o:0,b:0};
-  for(let k=0;k<6;k++){
-    const f=k*30, oo=sum(o,f,f+30), bb=sum(bo,f+lag,f+30+lag); T.o+=oo;T.b+=bb;
-    h+=`<tr><td>Месяц ${k+1}</td><td>${ddmm(t0+f*DAY)} – ${ddmm(t0+(f+29)*DAY)}</td><td>${num(oo)}</td><td><b>${num(bb)}</b></td><td>${(oo/30).toFixed(1).replace('.',',')}</td><td>${(bb/30).toFixed(1).replace('.',',')}</td><td>${num(bb/30*7)}</td></tr>`;
-  }
-  h+=`<tr class="total"><td>Итого 6 месяцев</td><td></td><td>${num(T.o)}</td><td>${num(T.b)}</td><td></td><td></td><td></td></tr></tbody>`;
-  $('calM').innerHTML=h;
+  const grid=$('calG');
+  grid.innerHTML=g;$('calError').textContent='';
+  grid.oninput=e=>{
+    const el=e.target,key=el.dataset.entry,date=el.dataset.cd;
+    if(view||p!==LIVE()||!['plan','orders'].includes(key)||!date)return;
+    const bad=el.validity.badInput||el.value!==''&&(!Number.isSafeInteger(+el.value)||+el.value<0);
+    el.setAttribute('aria-invalid',String(bad));
+    $('calError').textContent=grid.querySelector('[aria-invalid="true"]')?'Введите целое число от нуля. Неверное значение не сохранено.':'';
+    if(bad)return;
+    if(!p.start&&!p.runDate)p.runDate=start;
+    if(key==='plan'){
+      p.ownBuyPlan??={};
+      if(el.value==='')delete p.ownBuyPlan[date];else p.ownBuyPlan[date]=+el.value;
+    }else{
+      p.days??={};
+      const day=1+(Date.parse(date)-t0)/DAY;
+      const row=p.days[date]??={};
+      if(el.value===''){
+        if(p.days[day]?.o!=null)row.o='';else delete row.o;
+        if(!Object.keys(row).length)delete p.days[date];
+      }else row.o=+el.value;
+    }
+    S.savedAt=new Date().toISOString();mark();persist();
+    const updated=records();
+    grid.querySelectorAll('[data-buy-week]').forEach(block=>block.innerHTML=calendarWeek(weeks[Number(block.dataset.buyWeek)],updated,asOf));
+    renderRun(false);
+  };
 }
 function renderNiche(){
   const p=P(), n=p.niche, g=n.ago?n.now/n.ago-1:0;
@@ -718,7 +856,7 @@ function renderHist(){
   let h='<div class="scroll"><table class="hist"><thead><tr><th>Дата</th><th>Комментарий</th><th>Решение</th><th>Окупаемость</th><th>Маржа после ДРР</th><th>Факт заказов за 14 дней</th><th></th></tr></thead><tbody>';
   p.history.slice().reverse().forEach((s,ri)=>{
     const i=p.history.length-1-ri, c=calc(s.data);
-    h+=`<tr${view&&view.i===i?' class="hit-ok"':''}><td>${dt(s.ts)}</td><td style="text-align:left">${esc(s.note)||'—'}</td><td><span class="chip ${c.cls}">${c.v}</span></td><td>${c.pb?c.pb+' мес.':'—'}</td><td>${pct(c.marginAfter,1)}</td><td>${factSum(s.data)||'—'}</td>
+    h+=`<tr${view&&view.i===i?' class="hit-ok"':''}><td>${dt(s.ts)}</td><td style="text-align:left">${esc(s.note)||'—'}</td><td><span class="chip ${c.cls}">${c.v}</span></td><td>${c.pb?c.pb+' мес.':'—'}</td><td>${pct(c.marginAfter,1)}</td><td>${factSum(s.data)??'—'}</td>
       <td><button class="btn" data-open="${i}" type="button">Открыть</button> <button class="btn" data-rest="${i}" type="button">Восстановить</button></td></tr>`;
   });
   $('histBox').innerHTML=h+'</tbody></table></div>';
@@ -747,6 +885,7 @@ function renderBanner(){
 function renderProds(){
   const l=idxs(), c=curIdx();
   $('prodSel').innerHTML=l.length?l.map(i=>`<option value="${i}" ${i===c?'selected':''}>${esc(S.products[i].name||'Новый товар')}</option>`).join(''):'<option>Нет товаров</option>';
+  if(workspaceToken&&workspaceRows.size){const group=document.createElement('optgroup');group.label='Общие сохранения Google';for(const item of workspaceRows.values()){if(item.removed||item.p.mp!==S.mp)continue;const opt=document.createElement('option');opt.value='cloud:'+item.revision;opt.textContent=item.p.name+' · '+item.p.mp+' · строка '+item.row;group.append(opt);}if(group.children.length)$('prodSel').append(group);}
   $('delProd').disabled=l.length<1;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mp===S.mp));
   $('sub').textContent='Регламент запуска · '+workspaceProject+' · '+MPN[S.mp];
@@ -756,16 +895,18 @@ const EMPTY=mp=>({mp,name:'Новый товар',start:new Date().toISOString()
 function all(){
   renderProds();
   const has=curIdx()>=0;
-  document.querySelectorAll('.pane').forEach(e=>e.style.display=has||e.id==='launches'||e.id==='hypotheses'?'':'none');
+  document.querySelectorAll('.pane').forEach(e=>e.style.display=has||['launches','hypotheses','data','ab','pres'].includes(e.id)?'':'none');
   if(!$('launches').hidden)renderLaunches();
-  if(!has){$('h').textContent='Нет черновиков запуска · '+MPN[S.mp];renderBanner();if(!$('calc').hidden)showTab('hypotheses');return;}
+  if(!has){$('presBox').textContent='Добавьте товар, чтобы сформировать презентацию.';$('h').textContent='Нет черновиков запуска · '+MPN[S.mp];renderBanner();return;}
   $('h').textContent=P().name||'Новый товар';
   renderBanner();renderCat();renderInputs();renderLogiHint();renderPhotos();renderCalc();renderRun();renderNiche();renderSteps();renderHist();renderPres();
 }
 function syncShbMarketplace(){const frame=$('hypothesesFrame');if(frame&&frame.getAttribute('src')){try{frame.contentWindow.postMessage({type:'SHB_MARKETPLACE',marketplace:S.mp},'https://quladun.github.io');}catch(e){}}}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.mp=b.dataset.mp;view=null;all();showTab('hypotheses');syncShbMarketplace();}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.mp=b.dataset.mp;view=null;all();syncShbMarketplace();}));
 $('shbCatalog').addEventListener('click',()=>{showTab('hypotheses');syncShbMarketplace();});
-$('prodSel').addEventListener('change',e=>{S.cur[S.mp]=+e.target.value;view=null;all();});
+let selectionEpoch=0;
+$('prodSel').addEventListener('change',async e=>{const value=e.target.value,epoch=++selectionEpoch;if(!value.startsWith('cloud:')){S.cur[S.mp]=+value;view=null;all();return;}
+const entry=[...workspaceRows.values()].find(x=>'cloud:'+x.revision===value);if(!entry)return;try{const existing=S.products.findIndex(x=>x.sharedRevision===entry.revision&&x.mp===entry.p.mp);if(existing>=0){S.cur[S.mp]=existing;view=null;all();return;}const product=await loadWorkspaceProduct(entry);if(epoch!==selectionEpoch||S.mp!==entry.p.mp)return;const local=clone(product);local.sharedRevision=entry.revision;local.sharedOriginalId=local.id;local.id=crypto.randomUUID();S.products.push(local);fix();S.cur[S.mp]=S.products.length-1;view=null;mark();all();}catch(err){if(epoch===selectionEpoch){$('st').textContent=err.message;renderProds();}}});
 $('addProd').addEventListener('click',()=>{view=null;S.products.push(EMPTY(S.mp));S.cur[S.mp]=S.products.length-1;mark();all();showTab('calc');$('i-name').focus();$('i-name').select();});
 let delArm=false;
 $('delProd').addEventListener('click',e=>{
@@ -773,15 +914,16 @@ $('delProd').addEventListener('click',e=>{
   if(!delArm){delArm=true;e.target.textContent='Точно удалить?';setTimeout(()=>{delArm=false;e.target.textContent='Удалить';},3000);return;}
   delArm=false;e.target.textContent='Удалить';S.products.splice(curIdx(),1);S.cur={WB:-1,Ozon:-1};view=null;mark();all();});
 $('cat').addEventListener('change',()=>{if(view)return;const p=LIVE();if($('cat').value.trim()===p.cat)return;p.cat=$('cat').value.trim();applyCat();applyLogi();mark();renderCat();renderInputs();renderLogiHint();renderCalc();renderRun();});
+$('calcBuyOpen').onclick=()=>showTab('cal');
 $('printBtn').addEventListener('click',()=>window.print());
 $('imp').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const t=await f.text();let st;
     const m=t.match(/<script id="state" type="application\/json">([\s\S]*?)<\/script>/);st=JSON.parse(m?m[1]:t);
-    const list=st.products||(st.mp&&st.months?[st]:[]);if(!list.length)throw 0;
+    const list=Array.isArray(st)?st:st.products||(st.mp&&st.months?[st]:[]);if(!list.length)throw 0;
     let add=0,upd=0;view=null;
-    list.forEach(q=>{if(!q.id)q.id=Math.random().toString(36).slice(2,10);const i=S.products.findIndex(x=>x.id===q.id);if(i>=0){S.products[i]=q;upd++;}else{S.products.push(q);add++;}});
-    fix();const last=list[list.length-1];S.mp=last.mp||'WB';S.cur[S.mp]=S.products.findIndex(x=>x.id===last.id);
+    list.forEach(q=>{if(!q.id)q.id=Math.random().toString(36).slice(2,10);const i=S.products.findIndex(x=>x.id===q.id&&x.mp===(q.mp||'WB'));if(i>=0){S.products[i]={...S.products[i],...q};upd++;}else{S.products.push(q);add++;}});
+    fix();const last=list[list.length-1];S.mp=last.mp||'WB';S.cur[S.mp]=S.products.findIndex(x=>x.id===last.id&&x.mp===S.mp);
     mark();all();$('st').textContent=`Из файла: добавлено ${add}, обновлено ${upd} товар(ов)`;
   }catch(err){$('st').textContent='Не получилось прочитать файл — нужен файл, скачанный кнопкой «Сохранить и скачать»';}
 });
@@ -847,7 +989,7 @@ async function readWorkspace(){
     if((parent||'')!==(previous?.revision||''))return;
     const removed=runDate==='__REMOVED__';next.set(key,{key,project,revision,row:index+2,removed,p:{id,name,mp,runDate:removed?'':runDate}});
   });
-  workspaceRows=next;
+  workspaceRows=next;renderProds();
 }
 function collectLaunchItems(){
   const items=new Map([...workspaceRows].filter(([,remote])=>!remote.removed).map(([key,remote])=>[key,{key,project:remote.project,p:remote.p,remote}]));
@@ -883,7 +1025,7 @@ async function saveWorkspaceProduct(project,product,parent){
   return revision;
 }
 async function uploadWorkspaceProducts(importOnly=false){
-  const products=S.products.filter(p=>p.name&&p.name.trim()&&p.name!=='Новый товар');
+  const products=S.products.filter(p=>p.name&&p.name.trim()&&p.name!=='Новый товар'&&(!p.sharedRevision||p===LIVE()));
   let count=0;
   let conflicts=0;
   await readWorkspace();
@@ -936,14 +1078,14 @@ $('launchConnect').addEventListener('click',()=>workspaceTask(async()=>{
   });
   try{await readWorkspace();}catch(e){workspaceToken='';throw e;}
   await localRestore;
-  return await uploadWorkspaceProducts(true);
+  return 'Google Workspace подключён. Общие записи загружены.';
 }));
 $('launchRefresh').addEventListener('click',()=>workspaceTask(readWorkspace));
 $('launchSync').addEventListener('click',()=>workspaceTask(uploadWorkspaceProducts));
 $('launchDialog').addEventListener('close',()=>{$('launchPreview').removeAttribute('srcdoc');});
 setWorkspaceControls();
 if(workspaceClient&&workspaceSheet)loadWorkspaceIdentity().catch(()=>{});
-if(workspaceSheet)setInterval(()=>{if(workspaceToken&&!workspaceBusy&&!$('launches').hidden&&!document.hidden&&draggedLaunch===null)workspaceTask(async()=>{await localRestore;return uploadWorkspaceProducts(true);});},30000);
+if(workspaceSheet)setInterval(()=>{if(workspaceToken&&!workspaceBusy&&!document.hidden&&draggedLaunch===null)workspaceTask(readWorkspace);},20000);
 
 const launchToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
 let launchMonth=launchToday().slice(0,7);
@@ -1145,6 +1287,9 @@ $('launchGrid').addEventListener('drop',event=>{
   draggedLaunch=null;
 });
 function showTab(id){
+  if(id==='hyp')id='hypotheses';
+  if(!document.getElementById(id)?.classList.contains('pane'))id='calc';
+  try{const u=new URL(location.href);u.searchParams.set('tab',id==='hypotheses'?'hyp':id);history.replaceState(null,'',u);}catch(e){}
   document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===id));
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==id);
   if(id==='launches'){renderLaunches();if(workspaceToken)workspaceTask(readWorkspace);}
@@ -1166,8 +1311,8 @@ function showTab(id){
   }
   try{localStorage.setItem('tab',id)}catch(e){}
 }
-document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if(t.dataset.t==='pres')renderPres();showTab(t.dataset.t);}));
-try{const t=S.initialTab||localStorage.getItem('tab');if(t&&document.querySelector(`.tab[data-t="${t}"]`))showTab(t);}catch(e){if(S.initialTab)showTab(S.initialTab);}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if(t.dataset.t==='pres'&&P())renderPres();showTab(t.dataset.t);}));
+try{const t=S.initialTab||new URLSearchParams(location.search).get('tab')||localStorage.getItem('tab');if(t)showTab(t);}catch(e){if(S.initialTab)showTab(S.initialTab);}
 
 function snapshotAll(note){
   const ts=new Date().toISOString();
@@ -1190,7 +1335,7 @@ $('save').addEventListener('click',async()=>{
     if(view){$('st').textContent='Вы смотрите снимок — вернитесь к текущим данным или восстановите его';return;}
     snapshotAll($('note').value.trim());S.savedAt=new Date().toISOString();
     await persist();
-    if(workspaceToken){const ok=await workspaceTask(uploadWorkspaceProducts);$('st').textContent=$('launchCloudStatus').textContent;if(ok)$('note').value='';if(curIdx()>=0)renderHist();return;}
+    if(workspaceToken){const ok=await workspaceTask(uploadWorkspaceProducts);if(ok&&LIVE())downloadState('SHB_расчёт.html',doc({mp:S.mp,cur:{[S.mp]:0},products:[LIVE()],initialTab:'calc'}),'text/html');$('st').textContent=$('launchCloudStatus').textContent;if(ok)$('note').value='';if(curIdx()>=0)renderHist();return;}
     if(workspaceSheet){$('st').textContent='Черновик сохранён локально. Войдите в Google в календаре для общей публикации.';showTab('launches');return;}
     try{const b=new Blob([doc()],{type:'text/html'}),a=document.createElement('a');
       a.href=URL.createObjectURL(b);a.download='Регламент_запуска_'+S.savedAt.slice(0,10)+'.html';document.body.appendChild(a);a.click();a.remove();
@@ -1208,11 +1353,111 @@ $('save').addEventListener('click',async()=>{
     if(c==='not_writer'||c==='not_granted')canSave=false;}
   finally{$('save').disabled=false;renderHist();}
 });
+// Used by the upload form, JSON import and the server. CTR is always in percentage points.
+function abRate(value){
+  if(value==null || value==='')return null;
+  const raw=String(value).trim();
+  if(!/^\d+(?:[.,]\d+)?\s*%?$/.test(raw))throw Error('Укажите CTR от 0 до 100%.');
+  const percent=Number(raw.replace('%','').replace(',','.'));
+  if(!Number.isFinite(percent) || percent>100)throw Error('Укажите CTR от 0 до 100%.');
+  return percent;
+}
+
+function abImage(value){
+  if(value==null || value==='')return null;
+  if(typeof value!=='string')throw Error('Для фото нужен файл или ссылка HTTPS.');
+  if(/^\/api\/ab-photo\/[a-f0-9]{64}$/.test(value))return value;
+  if(value.startsWith('data:')){
+    if(value.length>2800000)throw Error('Фото больше 2 МБ. Уменьшите его перед загрузкой.');
+    if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error('Формат фото — JPEG, PNG или WebP.');
+    const bytes=atob(value.split(',')[1]);
+    const matches=bytes.length>=12 && (
+      (value.startsWith('data:image/jpeg;') && bytes.startsWith('\xff\xd8\xff')) ||
+      (value.startsWith('data:image/png;') && bytes.startsWith('\x89PNG\r\n\x1a\n')) ||
+      (value.startsWith('data:image/webp;') && bytes.startsWith('RIFF') && bytes.slice(8,12)==='WEBP')
+    );
+    if(!matches)throw Error('Проверьте содержимое фото.');
+    return value;
+  }
+  if(value.length<=4096 && /^https:\/\//i.test(value)){
+    const url=new URL(value);
+    if(!url.username && !url.password)return url.href;
+  }
+  throw Error('Укажите прямую HTTPS-ссылку на фото.');
+}
+
+async function abDigest(bytes){
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function abMerge(rows,patches){
+  if(!Array.isArray(patches) || patches.length<1 || patches.length>100)throw Error('За один раз можно загрузить от 1 до 100 тестов.');
+  const records=new Map(rows.map(row=>[row.id,row]));
+  const changed=new Set();
+  const savedAt=new Date().toISOString();
+  for(const patch of patches){
+    if(!patch || typeof patch!=='object' || Array.isArray(patch))throw Error('Проверьте формат теста.');
+    const old=records.get(patch.id);
+    const article=typeof patch.article==='string'?patch.article.trim():'';
+    if(!article || article.length>120)throw Error('Укажите артикул длиной до 120 символов.');
+    const row={article};
+    for(const key of ['photoA','photoB','ctrA','ctrB']){
+      const raw=Object.hasOwn(patch,key)?patch[key]:old?.[key];
+      row[key]=key.startsWith('ctr')?abRate(raw):abImage(raw);
+    }
+    if(!row.photoA && !row.photoB && row.ctrA===null && row.ctrB===null)throw Error('Добавьте фото или укажите CTR.');
+    // Re-importing the same file must not create additional copies on retry.
+    const id=patch.id??await abDigest(new TextEncoder().encode(JSON.stringify(row)));
+    if(typeof id!=='string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id) || changed.has(id))throw Error('Идентификатор теста некорректен или повторяется.');
+    const previous=records.get(id);
+    const same=previous && Object.keys(row).every(key=>row[key]===previous[key]);
+    records.set(id,{id,...row,savedAt:same?previous.savedAt:savedAt});
+    changed.add(id);
+  }
+  if(records.size>2000)throw Error('В разделе можно сохранить до 2 000 тестов.');
+  return {tests:[...records.values()].sort((a,b)=>b.savedAt.localeCompare(a.savedAt)),ids:[...changed]};
+}
+
+function downloadState(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$('dataConnect').onclick=()=>$('launchConnect').click();
+$('dataRefresh').onclick=async()=>{if(!workspaceToken){$('dataStatus').textContent='Сначала войдите в Google.';return;}await workspaceTask(readWorkspace);$('dataStatus').textContent=$('launchCloudStatus').textContent;};
+$('dataImport').onclick=()=>$('imp').click();
+$('dataExport').onclick=()=>downloadState('SHB_данные.json',JSON.stringify(S,null,2),'application/json');
+$('dataHtml').onclick=()=>downloadState('SHB_регламент.html',doc(),'text/html');
+$('dataPaste').onclick=()=>{try{const d=JSON.parse($('dataText').value);const list=Array.isArray(d)?d:d.products||[d];if(!list.length||!list.every(x=>x&&['WB','Ozon'].includes(x.mp)&&Array.isArray(x.months)))throw Error('Нужен список товаров с площадкой и планом.');for(const q of list){if(!q.id)q.id=crypto.randomUUID();const i=S.products.findIndex(x=>x.id===q.id&&x.mp===q.mp);if(i<0)S.products.push(q);else S.products[i]={...S.products[i],...q};}fix();mark();all();$('dataStatus').textContent='Импортировано: '+list.length;}catch(e){$('dataStatus').textContent=e.message;}};
+for(const b of document.querySelectorAll('[data-run-load]'))b.onclick=async()=>{const msg=document.querySelector('#run .run-card [data-run-message]');if(!workspaceToken){msg.textContent='Войдите через Google во вкладке «Данные». Для факта TrueStats используйте «Гипотезы».';return;}await workspaceTask(readWorkspace);msg.textContent='Список общих сохранений обновлён. Факт текущего черновика оставлен без изменений.';};
+let abId=null,abPhotos={A:null,B:null};
+function abRows(){return S.abTests||[];}
+function abList(){const select=$('abSelect');select.innerHTML='<option value="">Выберите тест</option>'+abRows().map(r=>`<option value="${esc(r.id)}">${esc(r.article)} · ${dt(r.savedAt)}</option>`).join('');select.value=abId||'';}
+function abPreview(side){const img=$('abPreview'+side);img.hidden=!abPhotos[side];if(abPhotos[side])img.src=abPhotos[side];else img.removeAttribute('src');}
+function abResult(){try{const a=abRate($('abCtrA').value),b=abRate($('abCtrB').value);$('abResult').textContent=a==null||b==null?'Введите оба CTR для сравнения':a===b?'CTR равны':`CTR ${b>a?'B':'A'} выше на ${launchFormat.format(Math.abs(a-b))} п.п.`;}catch(e){$('abResult').textContent=e.message;}}
+function abOpen(id){const row=abRows().find(r=>r.id===id);abId=row?.id||null;$('abArticle').value=row?.article||'';for(const side of ['A','B']){abPhotos[side]=row?.['photo'+side]||null;$('abUrl'+side).value=abPhotos[side]?.startsWith('https:')?abPhotos[side]:'';$('abCtr'+side).value=row?.['ctr'+side]??'';$('abFile'+side).value='';abPreview(side);}abList();abResult();}
+async function abApply(patches){const result=await abMerge(abRows(),patches);S.abTests=result.tests;S.savedAt=new Date().toISOString();const saved=await persist();if(!saved)throw Error('Не удалось сохранить локальные данные.');abOpen(result.ids[0]);$('abStatus').textContent='Сохранено в браузере: '+result.ids.length;}
+$('abNew').onclick=()=>abOpen(null);$('abRefresh').onclick=abList;$('abSelect').onchange=e=>abOpen(e.target.value);
+for(const side of ['A','B']){$('abCtr'+side).oninput=abResult;$('abUrl'+side).onchange=e=>{try{abPhotos[side]=abImage(e.target.value.trim());abPreview(side);}catch(err){$('abStatus').textContent=err.message;}};$('abFile'+side).onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024)throw Error('Фото больше 2 МБ');const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});abPhotos[side]=abImage(data);$('abUrl'+side).value='';abPreview(side);}catch(err){$('abStatus').textContent=err.message;}};}
+$('abSave').onclick=async()=>{try{await abApply([{id:abId||undefined,article:$('abArticle').value,photoA:abPhotos.A,photoB:abPhotos.B,ctrA:$('abCtrA').value,ctrB:$('abCtrB').value}]);}catch(e){$('abStatus').textContent=e.message;}};
+async function abImport(raw){try{const data=JSON.parse(raw);await abApply(Array.isArray(data)?data:data.tests);}catch(e){$('abStatus').textContent=e.message;}}
+$('abImport').onclick=()=>abImport($('abJson').value);$('abJsonFile').onchange=async e=>{if(e.target.files[0])await abImport(await e.target.files[0].text());};
+$('abPrompt').onclick=async()=>{try{await navigator.clipboard.writeText('Прочитай отчёт SHB и две обложки. Сверь артикул как строку, фото A/B и CTR 0–100%, не выдумывай пропуски. Верни JSON {"tests":[{"id":"...","article":"00123","photoA":null,"photoB":null,"ctrA":3.1,"ctrB":4.2}]} для импорта.');$('abStatus').textContent='Запрос скопирован';}catch(e){$('abStatus').textContent='Скопируйте JSON вручную.';}};
+abList();
+function shbHypCalc(h){const b=h.buy/100,Q=h.orders,P=h.price,R=Q*b*P,V=Q*P,S=Q*b,ad=h.adMode==='budget'?h.ad:h.adMode==='sales'?R*h.ad/100:V*h.ad/100;const cost=S*h.cost,commission=R*h.comm/100,logistics=Q*h.logistics,other=S*h.other,fixed=h.fixed,profit=R-cost-commission-logistics-other-fixed-ad;const contribution=b*(P*(1-h.comm/100)-h.cost-h.other)-h.logistics-(h.adMode==='budget'?0:h.adMode==='sales'?P*b*h.ad/100:P*h.ad/100);return {days:h.days,price:P,buyer:P*(1-h.discount/100),orders:Q,buy:h.buy,sold:S,stock:h.stock,turnover:S>0&&h.stock!=null?h.stock*h.days/S:null,revenue:R,cost,commission,logistics,other,fixed,ad,drrOrders:V>0?ad/V*100:null,drrSales:R>0?ad/R*100:null,profit,margin:R>0?profit/R*100:null,contribution,breakEven:contribution>0?Math.max(0,Math.ceil((fixed+(h.adMode==='budget'?ad:0))/contribution-1e-10)):null};}
+const hypFields=[['days','Дней'],['price','Цена продавца, ₽'],['discount','СПП / соинвест, %'],['orders','Заказы, шт.'],['buy','Выкуп, %'],['stock','Остаток, шт.'],['cost','Себестоимость на продажу, ₽'],['comm','Комиссия и эквайринг, %'],['logistics','Логистика на заказ, ₽'],['other','Прочие на продажу, ₽'],['fixed','Прочие за период, ₽'],['ad','План рекламы, % / ₽']];
+const hypRows=[['days','Период, дней'],['price','Цена продавца'],['buyer','Цена покупателя'],['orders','Заказы, шт.'],['buy','Выкуп, %'],['sold','Ожидаемые продажи, шт.'],['stock','Остаток, шт.'],['turnover','Дней запаса'],['revenue','Выручка'],['cost','Себестоимость'],['commission','Комиссия и эквайринг'],['logistics','Общая логистика'],['other','Другие переменные'],['fixed','Прочие'],['ad','Реклама'],['drrOrders','ДРР от заказов, %'],['drrSales','ДРР от продаж, %'],['profit','Прибыль до налогов'],['margin','Маржа, %'],['breakEven','Заказы для безубыточности']];
+function hypStart(){const p=P();if(!p){$('hypManualStatus').textContent='Выберите сохранённый товар.';return;}const u=unitEconomics(p),plan=launchPlan(p,calOrders(p));const base={days:30,price:p.price,discount:p.spp??0,orders:p.months[0][0],buy:p.buy,stock:null,cost:p.cost,comm:p.comm+u.fee,logistics:Number.isFinite(u.logistics)?u.logistics*u.b:0,other:Number(p.other||0)+Number(p.storagePerSale||0)+Number(p.acceptancePerSale||0)+Number(p.defectPerSale||0)+p.price*Number(p.operatingPct||0)/100,fixed:0,ad:plan.budget,adMode:'budget'};hypDraw(base,base);}
+function hypDraw(base,scenario){$('hypManualFields').innerHTML=hypFields.map(([k,label])=>`<tr><td>${label}</td>${[base,scenario].map((v,i)=>`<td><input class="in" inputmode="decimal" data-hyp="${k}" data-col="${i}" value="${esc(v[k]??'')}" ${i===1&&k==='days'?'readonly':''}></td>`).join('')}</tr>`).join('')+`<tr><td>База рекламы</td>${[base,scenario].map((v,i)=>`<td><select class="in" data-hyp="adMode" data-col="${i}">${[['orders','От заказов'],['sales','От продаж'],['budget','Бюджет ₽']].map(([k,l])=>`<option value="${k}" ${v.adMode===k?'selected':''}>${l}</option>`).join('')}</select></td>`).join('')}</tr>`;hypPaint();}
+function hypRead(){const v=[{},{}];for(const el of $('hypManualFields').querySelectorAll('[data-hyp]')){const k=el.dataset.hyp,raw=el.value.trim(),x=k==='adMode'?raw:k==='stock'&&!raw?null:hDecimal(raw);if(k!=='adMode'&&x!==null&&(!Number.isFinite(x)||x<0||['buy','discount'].includes(k)&&x>=(k==='discount'?100:101)||k==='buy'&&x>100))throw Error('Проверьте '+k);v[+el.dataset.col][k]=x;}v[1].days=v[0].days;if(v[0].days<=0||!v.every(x=>x.price>0&&x.comm<=100))throw Error('Проверьте период, цену, комиссию');return v;}
+function hypPaint(){try{const [base,after]=hypRead(),a=shbHypCalc(base),b=shbHypCalc(after);const f=x=>x===null?'—':launchFormat.format(x);$('hypManualOutput').innerHTML=hypRows.map(([k,l])=>{const x=a[k],y=b[k],d=x==null||y==null?null:y-x,rounded=d==null?null:Math.round(d*100)/100;return `<tr><td>${l}</td><td>${f(x)}</td><td>${f(y)}</td><td class="${rounded>0?'pos':rounded<0?'neg':''}">${rounded>0?'+':''}${f(d)}${['buy','margin','drrOrders','drrSales'].includes(k)&&d!=null?' п.п.':''}</td></tr>`;}).join('');$('hypManualStatus').textContent='Изменение прибыли: '+f(b.profit-a.profit)+' ₽';$('hypManualSave').disabled=false;}catch(e){$('hypManualOutput').innerHTML='';$('hypManualStatus').textContent=e.message;$('hypManualSave').disabled=true;}}
+$('hypManualStart').onclick=hypStart;$('hypManualFields').oninput=e=>{const el=e.target;if(el.dataset.hyp==='days'&&el.dataset.col==='0'){$('hypManualFields').querySelector('[data-hyp="days"][data-col="1"]').value=el.value;}hypPaint();};
+$('hypManualSave').onclick=()=>{try{const [base,after]=hypRead();const entry={id:crypto.randomUUID(),name:$('hypManualName').value.trim()||((P()?.name||'Гипотеза')+' · '+launchToday()),mp:S.mp,base,after,savedAt:new Date().toISOString(),version:'SHB-37-manual',note:$('hypManualNote').value,result:[shbHypCalc(base),shbHypCalc(after)]};(S.manualHypotheses??=[]).push(entry);mark();hypList();$('hypManualStatus').textContent='Сохранено локально.';}catch(e){$('hypManualStatus').textContent=e.message;}};
+function hypList(){$('hypManualList').innerHTML='<option value="">Локальные гипотезы</option>'+(S.manualHypotheses||[]).filter(h=>h.mp===S.mp).map(h=>`<option value="${esc(h.id)}">${esc(h.name)}</option>`).join('');}
+$('hypManualList').onchange=e=>{const h=(S.manualHypotheses||[]).find(h=>h.id===e.target.value);if(h){hypDraw(h.base,h.after);$('hypManualName').value=h.name;$('hypManualNote').value=h.note||'';}};hypList();
+
 all();
 const localRestore=LOCAL?(async()=>{try{let L=await DB.get(LS);if(!L){try{L=JSON.parse(localStorage.getItem(LS)||localStorage.getItem('reglament-zapuska-web-v1')||localStorage.getItem('reglament-zapuska-v1')||'null');}catch(e){}}
-  if(L&&L.products&&(L.savedAt||'')>(S.savedAt||'')){replaceS(L);view=null;all();$('st').textContent='Открыты данные, сохранённые в этом браузере';}}catch(e){}})():Promise.resolve();
+  if(L&&L.products&&(L.savedAt||'')>(S.savedAt||'')){replaceS(L);view=null;all();abList();hypList();$('st').textContent='Открыты данные, сохранённые в этом браузере';}}catch(e){}})():Promise.resolve();
 (async()=>{try{art=window.claude&&await window.claude.use('artifact');}catch(e){art=null;}
-  if(!art){$('save').textContent=workspaceSheet?'Сохранить':'Сохранить и скачать';canSave=true;}})();
+  if(!art){$('save').textContent=workspaceSheet?'Сохранить для всех и скачать':'Сохранить и скачать';canSave=true;}})();
 })();
 </script>
 </body></html>
