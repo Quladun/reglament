@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
 <title>Запуск новых товаров · Шабиевы</title>
 <meta name="shb-release" content="v37-stage1">
-<meta name="launch-project" content="Шабиевы">
+<meta name="calc-version" content="SHB-2026.12.21"><meta name="launch-project" content="Шабиевы">
 <meta name="launch-spreadsheet" content="1iJGYy-BPa85rwWdbtGZwbQJdnsTcyTjW9n5W2s2O8rk">
 <meta name="launch-google-client" content="509012515337-redtkken48671umgeojq723n56a4dulj.apps.googleusercontent.com">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -216,7 +216,7 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
 <section id="ab" class="pane" hidden><div class="card"><h2>АБ-тесты обложек</h2><p class="note">Локальные тесты в этом браузере. CTR сравнивается без оценки статистической значимости.</p><div class="savebox"><select id="abSelect"></select><button class="btn" id="abNew">Новый тест</button><button class="btn" id="abRefresh">Обновить список</button></div><label>Артикул <input id="abArticle" class="in" type="text"></label><div class="grid"><div><h3>Фото A</h3><img id="abPreviewA" style="max-width:180px;max-height:220px" hidden><input id="abFileA" type="file" accept="image/jpeg,image/png,image/webp"><input class="in" id="abUrlA" placeholder="HTTPS-ссылка"><label>CTR A, % <input class="in" id="abCtrA" inputmode="decimal"></label></div><div><h3>Фото B</h3><img id="abPreviewB" style="max-width:180px;max-height:220px" hidden><input id="abFileB" type="file" accept="image/jpeg,image/png,image/webp"><input class="in" id="abUrlB" placeholder="HTTPS-ссылка"><label>CTR B, % <input class="in" id="abCtrB" inputmode="decimal"></label></div></div><p id="abResult"></p><button class="btn main" id="abSave">Сохранить тест</button><div class="card"><h3>Из ChatGPT / Codex</h3><textarea id="abJson" class="in" rows="4" style="width:100%"></textarea><button class="btn" id="abImport">Импорт JSON</button><input id="abJsonFile" type="file" accept="application/json,.json"><button class="btn" id="abPrompt">Скопировать запрос для Codex</button><a href="https://chatgpt.com/" target="_blank" rel="noopener">Открыть ChatGPT</a></div><p id="abStatus" role="status"></p></div></section>
   <section id="hypotheses" class="pane" hidden><div class="card" style="margin-bottom:16px"><h2>Гипотеза из плана запуска</h2><div class="savebox"><button class="btn main" id="hypManualStart">Открыть выбранный расчёт</button><select id="hypManualList"></select></div><details open><summary>Ручные вводные · до / после</summary><div class="scroll"><table><thead><tr><th>Показатель</th><th>До</th><th>После</th></tr></thead><tbody id="hypManualFields"></tbody></table></div></details><p id="hypManualStatus"></p><div class="scroll"><table><thead><tr><th>Показатель</th><th>До</th><th>После</th><th>Изменение</th></tr></thead><tbody id="hypManualOutput"></tbody></table></div><input class="in" id="hypManualName" placeholder="Название"><input class="in" id="hypManualNote" placeholder="Комментарий"><button class="btn" id="hypManualSave" disabled>Сохранить локально</button></div>
     <div class="card" style="padding:0;overflow:hidden">
-      <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1&v=shb-catalog-2" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
+      <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1&v=shb-audit-20261221" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
     </div>
   </section>
   <section id="launches" class="pane" hidden>
@@ -241,7 +241,7 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
       </div>
       <dialog id="launchDialog" class="card" style="width:min(1150px,96vw);max-width:96vw">
         <form method="dialog"><button class="btn">Закрыть расчёт</button></form>
-        <iframe id="launchPreview" title="Расчёт товара" sandbox="allow-scripts" style="width:100%;height:72vh;border:0"></iframe>
+        <div id="similarLaunch" class="hint" hidden></div><iframe id="launchPreview" title="Расчёт товара" sandbox="allow-scripts" style="width:100%;height:72vh;border:0"></iframe>
       </dialog>
       <div class="launch-scroll"><div class="launch-grid" id="launchGrid"></div></div>
       <h3>Без точной даты</h3>
@@ -269,10 +269,10 @@ tr.today td:first-child{box-shadow:inset 3px 0 0 var(--sage)}
       <div class="card">
         <h2>Вводные</h2>
         <div class="catrow">
-          <label for="cat" class="note">Категория (предмет) — комиссия и логистика подставятся сами</label>
+          <label for="cat" class="note">Категория и условия расчёта</label>
           <input class="in" id="cat" list="catList" placeholder="Начните вводить: шапки для бани, удобрения…" autocomplete="off">
           <datalist id="catList"></datalist>
-          <div class="hint" id="catHint"></div>
+          <div class="hint" id="catHint"></div><div id="rateActions" class="savebox"></div>
         </div>
         <div class="fields" id="inputs"></div>
         <div class="hint" id="logiHint"></div>
@@ -394,13 +394,13 @@ async function persist(){try{await DB.set(LS,JSON.parse(JSON.stringify(S)));retu
 if(typeof S.cur==='number'){S.cur={WB:S.cur,Ozon:-1};S.mp='WB';}
 function fix(){
 if(typeof S.cur==='number'){S.cur={WB:S.cur,Ozon:-1};S.mp='WB';}
-S.products.forEach(p=>{p.mp=p.mp||'WB';if(p.spp==null)p.spp=p.mp==='WB'?25:0;if(p.extra==null)p.extra=0;p.history=p.history||[];
+S.products.forEach(p=>{p.mp=p.mp||'WB';if(p.spp==null)p.spp=p.mp==='WB'?25:0;if(p.extra===undefined)p.extra=0;p.history=p.history||[];
   if(!p.id)p.id=Math.random().toString(36).slice(2,10);if(!p.photos)p.photos=[];if(p.cat==null)p.cat='';
   ['dl','dw','dh'].forEach(k=>{if(p[k]==null)p[k]=0;});if(p.whk==null)p.whk=100;if(p.il==null)p.il=1;
   if(p.runDate==null)p.runDate='';if(p.lag==null)p.lag=4;if(!p.cal||typeof p.cal!=='object')p.cal={};});
 }
 fix();
-S.products.forEach(p=>{p.mp=p.mp||'WB';if(p.extra==null)p.extra=0;p.history=p.history||[];});
+S.products.forEach(p=>{p.mp=p.mp||'WB';if(p.extra===undefined)p.extra=0;p.history=p.history||[];});
 const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
 const rub=v=>Number.isFinite(v)?fmt.format(Math.round(v))+' ₽':'—', num=v=>Number.isFinite(v)?fmt.format(Math.round(v)):'—';
@@ -421,66 +421,103 @@ function mark(){if(view)return;
 
 function unitEconomics(p){
   const b=Number(p.buy)/100, n=k=>Number(p[k]??0), detailed=p.logiMode==='split', separate=p.feeMode==='split', adBase=p.adBase==='sales'?'sales':'orders';
+  const missing=rateIssue(p);
   const fee=separate?n('acquiring')+n('lastMile'):n('extra');
   const logistics=detailed?(b>0?(n('directLogi')+(1-b)*n('returnLogi'))/b:NaN):n('logi');
   const fixed=n('cost')+logistics+n('other')+n('storagePerSale')+n('acceptancePerSale')+n('defectPerSale');
   const rate=(n('comm')+fee+n('tax')+n('operatingPct'))/100;
-  const unit=n('price')*(1-rate)-fixed;
+  const unit=missing?NaN:n('price')*(1-rate)-fixed;
   const adRate=b>0?(adBase==='sales'?1:1/b)*Number(p.months[5][1])/100:NaN;
   const contribution=1-rate-adRate;
   const target=m=>contribution>m?fixed/(contribution-m):NaN;
-  return {b,fee,logistics,fixed,rate,unit,adRate,adBase,breakEven:target(0),target15:target(.15),target20:target(.20),target25:target(.25),afterAds:unit-n('price')*adRate};
+  return {missing,b,fee,logistics,fixed,rate,unit,adRate,adBase,breakEven:target(0),target15:target(.15),target20:target(.20),target25:target(.25),afterAds:unit-n('price')*adRate};
 }
 function calc(p){
   const u=unitEconomics(p),unit=u.unit;
   const b=u.b, planDrr=p.months[5][1]/100;
-  const valid=Number.isFinite(p.price)&&p.price>0&&Number.isFinite(b)&&b>0&&b<=1&&[p.cost,p.comm,p.extra||0,p.logi,p.tax,p.other,p.launch].every(x=>Number.isFinite(x)&&x>=0)&&['acquiring','lastMile','directLogi','returnLogi','storagePerSale','acceptancePerSale','defectPerSale','operatingPct'].every(k=>Number.isFinite(Number(p[k]??0))&&Number(p[k]??0)>=0)&&Number.isFinite(u.logistics)&&u.rate<=1&&p.months.every(([o,d])=>Number.isInteger(o)&&o>=0&&Number.isFinite(d)&&d>=0&&d<=100)&&p.months.some(m=>m[0]>0); const marginAfter=valid?u.afterAds/p.price:NaN;
+  const valid=!u.missing&&p.price>0&&Number.isFinite(p.price)&&b>0&&b<=1&&[p.cost,p.tax,p.other,p.launch].every(hasMoney)&&['storagePerSale','acceptancePerSale','defectPerSale','operatingPct'].every(k=>hasMoney(p[k]===undefined?0:p[k]))&&Number.isFinite(u.logistics)&&u.rate<=1&&p.months.length===6&&p.months.every(([o,d])=>Number.isSafeInteger(o)&&o>=0&&hasMoney(d)&&d<=100)&&p.months.some(m=>m[0]>0);
+  const marginAfter=valid?u.afterAds/p.price:NaN;
   const initBuy=(p.months[0][0]+p.months[1][0]+p.months[2][0])*p.cost;
   let cum=-(initBuy+p.launch); const start=cum;let stock=p.months.slice(0,3).reduce((sum,[o])=>sum+o,0);
   const [y,m]=(p.start||'2026-01').split('-').map(Number);
   const rows=p.months.map(([o,d],k)=>{
-    const sold=Math.round(o*(Number.isFinite(b)?Math.max(0,Math.min(1,b)):0)), rev=sold*p.price, ads=(u.adBase==='sales'?rev:o*p.price)*d/100;const logi=p.logiMode==='split'?o*Number(p.directLogi??0)+(o-sold)*Number(p.returnLogi??0):sold*u.logistics;const prof=sold*(unit+u.logistics)-logi-ads;
+    const sold=Math.round(o*(Number.isFinite(b)?Math.max(0,Math.min(100,Number(p.buy))):0)/100), rev=sold*p.price, ads=(u.adBase==='sales'?rev:o*p.price)*d/100;const logi=p.logiMode==='split'?o*Number(p.directLogi??0)+(o-sold)*Number(p.returnLogi??0):sold*u.logistics;const prof=valid?sold*(unit+u.logistics)-logi-ads:NaN;
     const buyQty=k<3?0:Math.max(0,o-stock),buy=buyQty*p.cost;stock+=buyQty-sold;const flow=prof+sold*p.cost-buy,prev=cum;cum+=flow;
-    return {k,label:MN[(m-1+k)%12]+' '+(y+Math.floor((m-1+k)/12)),o,d,sold,rev,ads,prof,mar:rev?prof/rev:0,buy,buyQty,stock,flow,cum,st:cum<0?'minus':(prev<0?'hit':'plus')};
+    return {k,label:MN[(m-1+k)%12]+' '+(y+Math.floor((m-1+k)/12)),o,d,sold,rev,ads,prof,mar:valid&&rev>0?prof/rev:NaN,buy,buyQty,stock,flow,cum,st:cum<0?'minus':(prev<0?'hit':'plus')};
   });
   const hit=rows.find(r=>r.cum>=-1e-8&&rows.slice(r.k).every(x=>x.cum>=-1e-8)), pb=hit?hit.k+1:null;
   let v,cls,why;
-  if(!valid){v='Недостаточно данных';cls='ok';why='Проверьте цену, выкуп (0–100%, выше нуля), целые неотрицательные заказы, расходы и ставки. Расчёт окупаемости пока недоступен.';}
+  if(!valid){v='Недостаточно данных';cls='ok';why=u.missing||'Проверьте цену, выкуп (0–100%, выше нуля), целые неотрицательные заказы, расходы и ставки. Расчёт окупаемости пока недоступен.';}
   else if(marginAfter<0.15){v='Не запускаем';cls='bad';why='Маржа после планового ДРР '+pct(marginAfter,1)+' — ниже 15%.';}
   else if(!pb||pb>4){v='Не запускаем';cls='bad';why=pb?'Окупается только на '+pb+'-й месяц — дольше 4 месяцев.':'Не окупается за 6 месяцев.';}
   else if(pb<=3){v='Запускаем — отлично';cls='good';why='Окупается за '+pb+' мес., маржа после ДРР '+pct(marginAfter,1)+'.';}
   else{v='Запускаем — хорошо';cls='ok';why='Окупается на 4-й месяц, маржа после ДРР '+pct(marginAfter,1)+'.';}
-  return {unit,u,marginAfter,start,initBuy,rows,pb:valid?pb:null,v,cls,why,valid,roi:valid&&p.cost>0?u.afterAds/p.cost:NaN};
+  return {unit:valid?unit:NaN,u,marginAfter,start,initBuy,rows,pb:valid?pb:null,v,cls,why,valid,roi:valid&&p.cost>0?u.afterAds/p.cost:NaN};
 }
 const CATS=JSON.parse(document.getElementById('cats').textContent);
 function catFind(mp,name){return (CATS[mp]||[]).find(r=>r[0].toLowerCase()===String(name).trim().toLowerCase());}
 function vol(p){return (p.dl||0)*(p.dw||0)*(p.dh||0)/1000;}
 function wbBase(v){if(v<=0)return 0;if(v<=0.2)return 23;if(v<=0.4)return 26;if(v<=0.6)return 29;if(v<=0.8)return 30;if(v<=1)return 32;return 46+Math.ceil(v-1)*14;}
-function wbLogi(p){const v=vol(p);if(!v)return null;const b=Number(p.buy)/100;if(!Number.isFinite(b)||b<=0||b>1)return null;const one=wbBase(v)*(p.whk??100)/100*(p.il??1);return {v,one,sale:one*(2/b-1)};}
+function wbLogi(p){const v=vol(p);if(![p.dl,p.dw,p.dh,p.whk??100,p.il??1].every(x=>Number.isFinite(+x)&&+x>0)||!Number.isFinite(v))return null;const b=Number(p.buy)/100;if(!Number.isFinite(b)||b<=0||b>1)return null;const one=wbBase(v)*(p.whk??100)/100*(p.il??1);return {v,one,sale:one*(2/b-1)};}
+// Manual values and archived plans remain authoritative until the user changes the tariff.
+const hasMoney=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+function band(price){return !(price>0)?'':price<=100?'low':price<=300?'mid':'high';}
+function ozLimit(price){return price>0&&price<=100?17:price>=101&&price<=300?23:null;}
+function rateIssue(p){
+  const split=p.feeMode==='split', delivery=p.logiMode==='split';
+  if(!hasMoney(p.comm))return 'Укажите комиссию для выбранной категории и схемы.';
+  if(split&&(!hasMoney(p.acquiring)||!hasMoney(p.lastMile)))return 'Укажите эквайринг и последнюю милю. Для отсутствующего расхода введите 0.';
+  if(!split&&!hasMoney(p.extra))return 'Проверьте общую ставку дополнительных комиссий.';
+  if(delivery&&(!hasMoney(p.directLogi)||!hasMoney(p.returnLogi)))return 'Заполните прямую и обратную доставку. Если услуга бесплатна, введите 0.';
+  if(!delivery&&!hasMoney(p.logi))return 'Укажите логистику на продажу или заполните параметры расчёта.';
+  if(p.mp==='WB'&&!delivery&&p.logiSource==='volume'&&(!(p.whk>0)||!(p.il>0)||![p.dl,p.dw,p.dh].every(v=>v>0)))return 'Укажите положительные габариты и коэффициенты WB.';
+  if(p.mp==='Ozon'&&p.price>0&&p.ozCheck)return 'Цена перешла в другой диапазон. Проверьте комиссию и логистику, затем подтвердите ставки.';
+  if(p.cost===0&&p.price>0&&!p.freeCost)return 'Себестоимость равна нулю. Проверьте сумму или подтвердите нулевую себестоимость.';
+  return '';
+}
+function rateNote(){
+ const p=P(),r=catFind(p.mp,p.cat),hint=$('catHint'),wb=p.mp==='WB',cap=ozLimit(p.price);
+ const rate=v=>hasMoney(v)?String(+v.toFixed(4)).replace('.',',')+'%':'—';
+ const note=wb?(r?'Справочник WB от '+CATS.asof.split('-').reverse().join('.')+' · FBO '+rate(r[1])+' · FBS '+rate(r[2])+'. ':'Категория WB не выбрана или не найдена. '):
+  ((cap?'Ориентир Ozon для большинства категорий в этом диапазоне — до '+cap+'%. ':'')+(r?'Октябрь–ноябрь 2026, среднее по категории без разбивки по цене: '+rate(r[1])+', эквайринг '+rate(r[2])+', доставка '+r[3]+' ₽. ':'Точного тарифа по категории в справочнике нет. '));
+ hint.textContent=note+'В расчёте комиссия '+rate(p.comm)+'. '+(p.feeMode!=='split'&&p.extra===0?'Дополнительная ставка 0%. Проверьте, включён ли эквайринг. ':'')+(p.rateSource==='archive'?'Использован исторический ориентир. ':'')+(p.rateSource==='limit'?'Использован предельный тариф. ':'')+'Проверьте ставку по кабинету и схеме поставки.';
+ const actions=$('rateActions');actions.replaceChildren();
+ const add=(label,fn)=>{if(view)return;const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=()=>{if(P()!==p||view)return;fn();mark();renderInputs();rateNote();renderLogiHint();renderCalc();renderRun();renderPres();};actions.append(b);};
+ if(wb&&r){for(const [i,k] of [[1,'FBO'],[2,'FBS']])if(r[i]>0)add(k+' · '+rate(r[i]),()=>{p.comm=r[i];p.rateSource=k;});}
+ if(!wb&&cap)add('Взять предел '+cap+'%',()=>{p.comm=cap;p.rateSource='limit';p.previousBand=band(p.price);});
+ if(!wb&&r)add('Применить средние за октябрь–ноябрь',()=>{p.comm=r[1];p.rateSource='archive';if(p.feeMode==='split')p.acquiring=r[2];else p.extra=r[2];if(p.logiMode!=='split'){p.logi=r[3];p.logiSource='archive';}p.ozCheck=false;p.previousBand=band(p.price);});
+ if(!wb&&p.ozCheck)add('Подтверждаю введённые ставки',()=>{p.ozCheck=false;p.previousBand=band(p.price);});
+ if(wb&&p.logiMode!=='split'&&wbLogi(p)&&p.logiSource!=='volume')add('Рассчитать доставку по объёму',()=>{p.logiSource='volume';applyLogi();});
+ if(p.cost===0&&p.price>0&&!p.freeCost)add('Подтверждаю себестоимость 0 ₽',()=>{p.freeCost=true;});
+}
 function renderCat(){
-  const p=P(), list=CATS[p.mp]||[];
-  $('catList').innerHTML=list.map(r=>`<option value="${esc(r[0])}">`).join('');
-  $('cat').value=p.cat||'';$('cat').disabled=!!view;
-  const r=catFind(p.mp,p.cat);
-  $('catHint').innerHTML=!p.cat?(p.mp==='WB'?`В справочнике ${num(list.length)} предметов WB с комиссиями (MPSTATS, ${CATS.asof.split('-').reverse().join('.')}).`:`Справочник Ozon — ваши категории с фактической комиссией, эквайрингом и логистикой из TrueStats (окт–ноя 2026). Нет вашей категории — впишите комиссию вручную.`)
-    :r?(p.mp==='WB'?`Комиссия FBO <b>${String(r[1]).replace('.',',')}%</b> · FBS ${String(r[2]).replace('.',',')}% — подставлена FBO.`:`Факт по вашим продажам: комиссия <b>${String(r[1]).replace('.',',')}%</b>, эквайринг ${String(r[2]).replace('.',',')}%, логистика <b>${r[3]} ₽</b> на продажу — подставлено.`)
-    :'Категория не найдена в справочнике — комиссию введите вручную.';
+ const p=P();$('catList').innerHTML=(CATS[p.mp]||[]).map(r=>`<option value="${esc(r[0])}">`).join('');
+ $('cat').value=p.cat||'';$('cat').disabled=!!view;rateNote();
 }
 function applyCat(){
-  const p=LIVE(), r=catFind(p.mp,p.cat); if(!r)return;
-  if(p.mp==='WB'){p.comm=r[1];}else{p.comm=r[1];p.extra=r[2];if(!vol(p))p.logi=r[3];}
+ const p=LIVE(),r=catFind(p.mp,p.cat);
+ if(p.mp==='WB'){
+   const scheme=p.rateSource==='FBS'?'FBS':'FBO',value=r?.[scheme==='FBS'?2:1];
+   p.comm=value>0?value:null;p.rateSource=value>0?scheme:'manual';return;
+ }
+ // A blended category average is not a current SKU tariff. Reset stale values
+ // on a category change; the user may explicitly opt into the reference.
+ p.ozCheck=false;p.previousBand=band(p.price);p.rateSource='manual';p.comm=null;
+ p.extra=null;p.acquiring=null;p.lastMile=null;p.directLogi=null;p.returnLogi=null;
+ p.logi=null;p.logiSource='manual';
 }
-function applyLogi(){const p=LIVE();if(p.mp!=='WB'||p.logiMode==='split')return;const L=wbLogi(p);if(L)p.logi=Math.round(L.sale);}
+function applyLogi(){
+ const p=LIVE();if(p.mp!=='WB'||p.logiMode==='split'||p.logiSource==='manual')return;
+ const L=wbLogi(p);if(L){p.logi=L.sale;p.logiSource='volume';}else if(p.logiSource==='volume'){p.logi=null;}
+}
 function renderLogiHint(){
-  const p=P(), v=vol(p);
-  if(p.logiMode==='split'){$('logiHint').textContent='Раздельная логистика: прямая на каждый заказ, обратная на невыкуп. Общая сумма исключена.';return;}
-  if(p.mp==='WB'){const L=wbLogi(p);
-    $('logiHint').innerHTML=L?`Объём <b>${v.toFixed(2).replace('.',',')} л</b> · тариф WB ${wbBase(v)} ₽ × склад ${p.whk}% × ИЛ ${String(p.il).replace('.',',')} = <b>${Math.round(L.one)} ₽</b> за отправку · с обратной логистикой невыкупов <b>${Math.round(L.sale)} ₽</b> на продажу — подставлено в «Логистика на продажу». Тарифы короба: до 1 л — 23–32 ₽, свыше — 46 ₽ + 14 ₽ за литр; коэффициент склада и ИЛ сверяйте в ЛК.`
-      :'Заполните габариты упаковки — логистика посчитается по тарифу WB.';}
-  else $('logiHint').innerHTML='Логистика Ozon берётся из факта по категории, габариты — для презентации и поставки.';
+ const p=P(),el=$('logiHint'),L=p.mp==='WB'?wbLogi(p):null;
+ if(p.logiMode==='split'){el.textContent='Прямая доставка на заказ и обратная на невыкуп. Сумма на продажу отдельно не списывается.';return;}
+ const current=hasMoney(p.logi)?p.logi.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽':'—';
+ el.textContent='В расчёте на продажу '+current+'. '+(p.mp==='WB'?(L?'Оценка WB при одинаковой цене прямой и обратной доставки — '+L.sale.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽ за продажу, объём '+L.v.toFixed(3)+' л. Уточните тариф склада и индекс локализации.':'Для оценки WB укажите габариты, коэффициенты и выкуп.'):'Укажите полную стоимость с возвратами для своей цены, упаковки и схемы Ozon.');
 }
 function inputsFor(mp){
-  const L=[['name','Товар','text'],['start','Месяц запуска','month'],['price',mp==='WB'?'Цена до СПП, ₽':'Цена продажи, ₽'],...(mp==='WB'?[['spp','СПП, %']]:[]),['cost','Себестоимость, ₽'],['comm',mp==='WB'?'Комиссия WB, %':'Комиссия Ozon (FBO), %']];
+  const L=[['name','Товар','text'],['start','Месяц запуска','month'],['price',mp==='WB'?'Цена до СПП, ₽':'Цена продавца до скидки Ozon, ₽'],...(mp==='WB'?[['spp','СПП, %']]:[]),['cost','Себестоимость, ₽'],['comm',mp==='WB'?'Комиссия WB, %':'Комиссия Ozon по вашей схеме, %']];
   L.push(['feeMode','Расчёт дополнительных комиссий','feeMode'],['extra','Доп. комиссии / эквайринг и последняя миля вместе, %'],['acquiring','Эквайринг отдельно, %'],['lastMile','Последняя миля отдельно, %']);
   L.push(['dl','Длина упаковки, см'],['dw','Ширина, см'],['dh','Высота, см']);
   if(mp==='WB')L.push(['whk','Коэф. склада, %'],['il','Индекс локализации']);
@@ -491,14 +528,25 @@ function inputsFor(mp){
 function renderInputs(){
   const p=P();
   const choices={feeMode:[['combined','Общая ставка (старый расчёт)'],['split','Раздельно']],logiMode:[['combined','Общая сумма (старый расчёт)'],['split','Прямая и обратная отдельно']],adBase:[['orders','От заказов (ДРРЗ)'],['sales','От выручки (ДРР)']]};
-  $('inputs').innerHTML=inputsFor(p.mp).map(([k,l,t])=>`<div class="f"><label for="i-${k}">${l}</label>${choices[t]?`<select class="in" id="i-${k}" data-k="${k}">${choices[t].map(([v,label])=>`<option value="${v}" ${(p[k]||choices[t][0][0])===v?'selected':''}>${label}</option>`).join('')}</select>`:`<input class="in" id="i-${k}" data-k="${k}" type="${t||'number'}" value="${esc(p[k]??(t?'':0))}" step="any">`}</div>`).join('')+'<div class="hint" style="grid-column:1/-1">В раздельном режиме общая ставка или сумма не учитывается. Новые расходы вводите только если они ещё не включены в прочие. Нулевые значения означают отсутствие дополнительных расходов в модели, а не подтверждение из TrueStats.</div>';
+  $('inputs').innerHTML=inputsFor(p.mp).map(([k,l,t])=>`<div class="f"><label for="i-${k}">${l}</label>${choices[t]?`<select class="in" id="i-${k}" data-k="${k}">${choices[t].map(([v,label])=>`<option value="${v}" ${(p[k]||choices[t][0][0])===v?'selected':''}>${label}</option>`).join('')}</select>`:`<input class="in" id="i-${k}" data-k="${k}" type="${t||'number'}" value="${esc(p[k]===null||p[k]===undefined&&['acquiring','lastMile','directLogi','returnLogi'].includes(k)?'':(k==='logi'&&p.logiSource==='volume'&&Number.isFinite(p.logi)?+p.logi.toFixed(4):p[k])??(t?'':0))}" step="any">`}</div>`).join('')+'<div class="hint" style="grid-column:1/-1">В раздельном режиме общая ставка или сумма не учитывается. Новые расходы вводите только если они ещё не включены в прочие. Нулевые значения означают отсутствие дополнительных расходов в модели, а не подтверждение из TrueStats.</div>';
   const modeFields=()=>{for(const k of ['extra','acquiring','lastMile','logi','directLogi','returnLogi']){const e=$('i-'+k);if(e)e.disabled=!!view||(k==='extra'?p.feeMode==='split':k==='acquiring'||k==='lastMile'?p.feeMode!=='split':k==='logi'?p.logiMode==='split':p.logiMode!=='split');}};
   modeFields();
-  $('inputs').querySelectorAll('select').forEach(el=>el.addEventListener('change',()=>{p[el.dataset.k]=el.value;modeFields();mark();renderCalc();renderRun();renderPres();}));
+  $('inputs').querySelectorAll('select').forEach(el=>el.addEventListener('change',()=>{if(view)return;p[el.dataset.k]=el.value;if(el.dataset.k==='logiMode'&&p.logiSource==='volume'){applyLogi();$('i-logi').value=p.logi??'';} modeFields();rateNote();renderLogiHint();mark();renderCalc();renderRun();renderPres();}));
   $('inputs').querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{
-    const k=el.dataset.k; p[k]=el.type==='number'?(parseFloat(el.value)||0):el.value; mark();
-    if(k==='name'){renderProds();$('h').textContent=p.name||'Новый товар';}
-    if(['dl','dw','dh','whk','il','buy'].includes(k)&&p.mp==='WB'){applyLogi();const li=$('i-logi');if(li&&wbLogi(p))li.value=p.logi;renderLogiHint();}
+    if(view)return;
+    const k=el.dataset.k,prev=p[k];p[k]=el.type==='number'?(el.value===''?null:el.valueAsNumber):el.value;
+    if(k==='cost')delete p.freeCost;
+    if(k==='comm'){p.rateSource='manual';if(p.mp==='Ozon'&&!p.ozCheck)p.previousBand=band(p.price);}
+    if(k==='logi')p.logiSource='manual';
+    if(k==='price'&&p.mp==='Ozon'&&p.price>0){
+      const was=p.previousBand||(p.cat||p.rateSource||p.cost>0?band(prev):'');
+      if(was)p.ozCheck=band(p.price)!==was;
+    }
+    if(k==='price'&&p.mp==='Ozon'&&!p.previousBand&&prev>0&&(p.cat||p.rateSource||p.cost>0))p.previousBand=band(prev);
+    if(['price','comm','extra','cost','logi','dl','dh','dw','whk','il','buy'].includes(k))rateNote();
+    mark();
+    if(k==='logi')renderLogiHint();if(k==='name'){renderProds();$('h').textContent=p.name||'Новый товар';}
+    if(['dl','dw','dh','whk','il','buy'].includes(k)&&p.mp==='WB'){applyLogi();const li=$('i-logi');if(li)li.value=p.logi==null?'':+p.logi.toFixed(4);renderLogiHint();rateNote();}
     renderCalc();renderRun();renderPres();
   }));
 }
@@ -522,7 +570,7 @@ function renderPres(){
   const buyerPrice=wb?Math.round(p.price*(1-(p.spp||0)/100)):p.price;
   const tot=c.rows.reduce((a,r)=>({o:a.o+r.o,rev:a.rev+r.rev,prof:a.prof+r.prof}),{o:0,rev:0,prof:0});
   const comp=p.comp.filter(r=>r[0]||r[1]);
-  const kp=[['Цена'+(wb?' до СПП':''),rub(p.price)],...(wb?[['Цена для покупателя',rub(buyerPrice)]]:[]),['Себестоимость',rub(p.cost)],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа в 6-м месяце',c.valid?pct(c.marginAfter,1):'—'],['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Выручка за 6 мес.',rub(tot.rev)],['Прибыль за 6 мес.',rub(tot.prof)]];
+  const kp=[['Цена'+(wb?' до СПП':''),rub(p.price)],...(wb?[['Цена для покупателя',rub(buyerPrice)]]:[]),['Себестоимость',rub(p.cost)],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Нормативная маржа после ДРР',c.valid?pct(c.marginAfter,2):'—'],['Маржа по плану 6-го месяца',pct(c.rows[5].mar,2)],['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Выручка за 6 мес.',rub(tot.rev)],['Прибыль за 6 мес.',rub(tot.prof)]];
   let h=`<div class="card"><div class="pres-hero"><div><div class="pres-main">${ph[0]?`<img src="${esc(ph[0])}" alt="">`:'Добавьте фото на вкладке «Расчёт»'}</div>${ph.length>1?`<div class="pres-thumbs">${ph.slice(1,6).map(s=>`<img src="${esc(s)}" alt="">`).join('')}</div>`:''}</div>
     <div style="display:flex;flex-direction:column;gap:14px"><div class="note">${MPN[p.mp]}${p.cat?' · '+esc(p.cat):''}${p.start?' · запуск '+esc(p.start.split('-').reverse().join('.')):''}</div>
     <h2 class="big">${esc(p.name||'Новый товар')}</h2>
@@ -539,7 +587,7 @@ function renderCalc(){
   const p=P(), c=calc(p);
   $('verdict').className='verdict '+c.cls;
   $('verdict').innerHTML=`<div class="note">Решение</div><div class="v">${c.v}</div><div>${c.why}</div>`;
-  $('kpis').innerHTML=[['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Маржа в 6-м месяце',c.valid?pct(c.marginAfter,1):'—'],['Прибыль на продажу после рекламы (6-й мес.)',c.valid?rub(c.u.afterAds):'—'],['ROI на себестоимость (6-й мес.)',pct(c.roi,1)],['Цена безубыточности',c.valid?rub(c.u.breakEven):'—'],['Цена для маржи 15%',c.valid?rub(c.u.target15):'—'],['Цена для маржи 20%',c.valid?rub(c.u.target20):'—'],['Цена для маржи 25%',c.valid?rub(c.u.target25):'—']].concat(p.mp==='WB'?[['Цена для покупателя с СПП',rub(Math.round(p.price*(1-(p.spp||0)/100)))]]:[])
+  $('kpis').innerHTML=[['Вложения на старте',rub(-c.start)],['Окупаемость',!c.valid?'—':c.pb?c.pb+' мес.':'нет за 6 мес.'],['Прибыль на 1 шт до рекламы',rub(c.unit)],['Нормативная маржа после ДРР',c.valid?pct(c.marginAfter,2):'—'],['Маржа по плану 6-го месяца',pct(c.rows[5].mar,2)],['Нормативная прибыль на продажу после рекламы',c.valid?rub(c.u.afterAds):'—'],['Нормативный ROI на себестоимость',pct(c.roi,1)],['Цена безубыточности при тех же ставках',c.valid?rub(Math.ceil(c.u.breakEven-1e-9)):'—'],['Цена для маржи 15% при тех же ставках',c.valid?rub(Math.ceil(c.u.target15-1e-9)):'—'],['Цена для маржи 20% при тех же ставках',c.valid?rub(Math.ceil(c.u.target20-1e-9)):'—'],['Цена для маржи 25% при тех же ставках',c.valid?rub(Math.ceil(c.u.target25-1e-9)):'—']].concat(p.mp==='WB'?[['Цена для покупателя с СПП',rub(Math.round(p.price*(1-(p.spp||0)/100)))]]:[])
     .map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
   let h=`<thead><tr><th>Месяц</th><th>Заказы, шт</th><th>${c.u.adBase==='sales'?'ДРР':'ДРРЗ'}, %</th><th>Выкупы</th><th>Выручка</th><th>Реклама</th><th>Прибыль после рекламы</th><th>Маржа</th><th>Закуп, ₽</th><th>Остаток, шт.</th><th>Денежный поток</th><th>Накопительно</th><th>Статус</th></tr></thead><tbody>`;
   h+=`<tr class="start"><td>Старт: закуп на 3 мес. + запуск</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${rub(c.initBuy)}</td><td>${num(p.months.slice(0,3).reduce((sum,[o])=>sum+o,0))}</td><td class="neg">${rub(c.start)}</td><td class="neg">${rub(c.start)}</td><td></td></tr>`;
@@ -549,13 +597,13 @@ function renderCalc(){
     const rc=c.valid&&r.st==='hit'?(r.k<3?'hit-good':(r.k===3?'hit-ok':'')):'';
     const chip=!c.valid?'—':r.st==='minus'?'<span class="chip bad">в минусе</span>':r.st==='hit'?`<span class="chip ${r.k<3?'good':r.k===3?'ok':'bad'}">окупился</span>`:'<span class="chip plain">в плюсе</span>';
     h+=`<tr class="${rc}"><td>${r.k+1}. ${r.label}</td>
-      <td><input class="in sm" data-m="${r.k}" data-j="0" type="number" value="${r.o}" aria-label="Заказы, месяц ${r.k+1}"></td>
-      <td><input class="in sm" data-m="${r.k}" data-j="1" type="number" step="any" value="${r.d}" aria-label="ДРР, месяц ${r.k+1}"></td>
-      <td>${num(r.sold)}</td><td>${rub(r.rev)}</td><td>${rub(r.ads)}</td><td class="${r.prof<0?'neg':''}">${rub(r.prof)}</td><td>${pct(r.mar,1)}</td><td>${r.buy?rub(r.buy):'—'}</td><td>${num(r.stock)}</td><td>${rub(r.flow)}</td><td class="${r.cum<0?'neg':'pos'}"><b>${rub(r.cum)}</b></td><td>${chip}</td></tr>`;
+      <td><input class="in sm" data-m="${r.k}" data-j="0" type="number" value="${esc(r.o)}" aria-label="Заказы, месяц ${r.k+1}"></td>
+      <td><input class="in sm" data-m="${r.k}" data-j="1" type="number" step="any" value="${esc(r.d)}" aria-label="ДРР, месяц ${r.k+1}"></td>
+      <td>${num(r.sold)}</td><td>${rub(r.rev)}</td><td>${rub(r.ads)}</td><td class="${r.prof<0?'neg':''}">${rub(r.prof)}</td><td>${pct(r.mar,2)}</td><td>${r.buy?rub(r.buy):'—'}</td><td>${num(r.stock)}</td><td>${rub(r.flow)}</td><td class="${r.cum<0?'neg':'pos'}"><b>${rub(r.cum)}</b></td><td>${chip}</td></tr>`;
   });
-  h+=`<tr class="total"><td>Итого 6 месяцев</td><td>${num(T.o)}</td><td>${pct(T.ads/((c.u.adBase==='sales'?T.rev:T.o*p.price)||1),1)}</td><td>${num(T.sold)}</td><td>${rub(T.rev)}</td><td>${rub(T.ads)}</td><td>${rub(T.prof)}</td><td>${pct(T.rev?T.prof/T.rev:0,1)}</td><td>${rub(T.buy)}</td><td>${num(c.rows[5].stock)}</td><td>${rub(c.rows.reduce((sum,r)=>sum+r.flow,0))}</td><td>${rub(c.rows[5].cum)}</td><td></td></tr></tbody>`;
+  h+=`<tr class="total"><td>Итого 6 месяцев</td><td>${num(T.o)}</td><td>${pct(T.ads/((c.u.adBase==='sales'?T.rev:T.o*p.price)||NaN),2)}</td><td>${num(T.sold)}</td><td>${rub(T.rev)}</td><td>${rub(T.ads)}</td><td>${rub(T.prof)}</td><td>${pct(T.rev?T.prof/T.rev:NaN,2)}</td><td>${rub(T.buy)}</td><td>${num(c.rows[5].stock)}</td><td>${rub(c.rows.reduce((sum,r)=>sum+r.flow,0))}</td><td>${rub(c.rows[5].cum)}</td><td></td></tr></tbody>`;
   $('pay').innerHTML=h;
-  $('pay').querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{P().months[+el.dataset.m][+el.dataset.j]=parseFloat(el.value)||0;mark();renderCalc();renderRun();}));
+  $('pay').querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{if(view)return;P().months[+el.dataset.m][+el.dataset.j]=el.value===''?null:el.valueAsNumber;mark();renderCalc();renderRun();renderPres();}));
 }
 function median(a){a=a.filter(x=>x>0).sort((x,y)=>x-y);if(!a.length)return 0;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 const revProg=mp=>mp==='WB'?'«Отзывы за баллы»':'«Баллы за отзывы»';
@@ -913,7 +961,7 @@ $('delProd').addEventListener('click',e=>{
   if(curIdx()<0)return;
   if(!delArm){delArm=true;e.target.textContent='Точно удалить?';setTimeout(()=>{delArm=false;e.target.textContent='Удалить';},3000);return;}
   delArm=false;e.target.textContent='Удалить';S.products.splice(curIdx(),1);S.cur={WB:-1,Ozon:-1};view=null;mark();all();});
-$('cat').addEventListener('change',()=>{if(view)return;const p=LIVE();if($('cat').value.trim()===p.cat)return;p.cat=$('cat').value.trim();applyCat();applyLogi();mark();renderCat();renderInputs();renderLogiHint();renderCalc();renderRun();});
+$('cat').addEventListener('change',()=>{if(view)return;const p=LIVE();if($('cat').value.trim()===p.cat)return;p.cat=$('cat').value.trim();applyCat();mark();renderCat();renderInputs();renderLogiHint();renderCalc();renderRun();renderPres();});
 $('calcBuyOpen').onclick=()=>showTab('cal');
 $('printBtn').addEventListener('click',()=>window.print());
 $('imp').addEventListener('change',async e=>{
@@ -1104,8 +1152,17 @@ async function openLaunch(index){
   if(item.remote){
     await workspaceTask(async()=>{
       const p=await loadWorkspaceProduct(item.remote);
+      const choose=$('similarLaunch');choose.replaceChildren();choose.hidden=true;
+      if(!p.price||!p.months.some(m=>m[0]>0)){
+        choose.hidden=false;choose.textContent='В этой записи календаря нет заполненного плана. ';
+        for(const [j,x] of launchItems.entries()){
+          if(j===index||x.p.mp!==p.mp||x.p.id===p.id||x.p.name.trim().toLowerCase()!==p.name.trim().toLowerCase())continue;
+          const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent='Открыть одноимённую запись · '+(x.p.runDate||'без даты')+' · строка '+x.remote.row;
+          btn.onclick=()=>openLaunch(j);choose.append(btn);
+        }
+      }
       $('launchPreview').srcdoc=doc({mp:p.mp,cur:{[p.mp]:0},products:[p],initialTab:'calc'});
-      $('launchDialog').showModal();
+      if(!$('launchDialog').open)$('launchDialog').showModal();
     });
     return;
   }
@@ -1120,7 +1177,7 @@ async function openLaunch(index){
 }
 function launchButton(item,index){
   const p=item.p;
-  return `<button type="button" class="launch-entry" draggable="true" data-launch="${index}" title="Открыть расчёт">${esc(launchName(p))}<small>${esc(MPN[p.mp])} · ${esc(item.project)}</small></button>`;
+  return `<button type="button" class="launch-entry" draggable="true" data-launch="${index}" title="Открыть расчёт">${esc(launchName(p))}<small>${esc(MPN[p.mp])} · ${esc(item.project)}${item.remote?' · строка '+item.remote.row:''}</small></button>`;
 }
 function renderLaunches(){
   const [year,month]=launchMonth.split('-').map(Number);
@@ -1444,11 +1501,11 @@ abList();
 function shbHypCalc(h){const b=h.buy/100,Q=h.orders,P=h.price,R=Q*b*P,V=Q*P,S=Q*b,ad=h.adMode==='budget'?h.ad:h.adMode==='sales'?R*h.ad/100:V*h.ad/100;const cost=S*h.cost,commission=R*h.comm/100,logistics=Q*h.logistics,other=S*h.other,fixed=h.fixed,profit=R-cost-commission-logistics-other-fixed-ad;const contribution=b*(P*(1-h.comm/100)-h.cost-h.other)-h.logistics-(h.adMode==='budget'?0:h.adMode==='sales'?P*b*h.ad/100:P*h.ad/100);return {days:h.days,price:P,buyer:P*(1-h.discount/100),orders:Q,buy:h.buy,sold:S,stock:h.stock,turnover:S>0&&h.stock!=null?h.stock*h.days/S:null,revenue:R,cost,commission,logistics,other,fixed,ad,drrOrders:V>0?ad/V*100:null,drrSales:R>0?ad/R*100:null,profit,margin:R>0?profit/R*100:null,contribution,breakEven:contribution>0?Math.max(0,Math.ceil((fixed+(h.adMode==='budget'?ad:0))/contribution-1e-10)):null};}
 const hypFields=[['days','Дней'],['price','Цена продавца, ₽'],['discount','СПП / соинвест, %'],['orders','Заказы, шт.'],['buy','Выкуп, %'],['stock','Остаток, шт.'],['cost','Себестоимость на продажу, ₽'],['comm','Комиссия и эквайринг, %'],['logistics','Логистика на заказ, ₽'],['other','Прочие на продажу, ₽'],['fixed','Прочие за период, ₽'],['ad','План рекламы, % / ₽']];
 const hypRows=[['days','Период, дней'],['price','Цена продавца'],['buyer','Цена покупателя'],['orders','Заказы, шт.'],['buy','Выкуп, %'],['sold','Ожидаемые продажи, шт.'],['stock','Остаток, шт.'],['turnover','Дней запаса'],['revenue','Выручка'],['cost','Себестоимость'],['commission','Комиссия и эквайринг'],['logistics','Общая логистика'],['other','Другие переменные'],['fixed','Прочие'],['ad','Реклама'],['drrOrders','ДРР от заказов, %'],['drrSales','ДРР от продаж, %'],['profit','Прибыль до налогов'],['margin','Маржа, %'],['breakEven','Заказы для безубыточности']];
-function hypStart(){const p=P();if(!p){$('hypManualStatus').textContent='Выберите сохранённый товар.';return;}const u=unitEconomics(p),plan=launchPlan(p,calOrders(p));const base={days:30,price:p.price,discount:p.spp??0,orders:p.months[0][0],buy:p.buy,stock:null,cost:p.cost,comm:p.comm+u.fee,logistics:Number.isFinite(u.logistics)?u.logistics*u.b:0,other:Number(p.other||0)+Number(p.storagePerSale||0)+Number(p.acceptancePerSale||0)+Number(p.defectPerSale||0)+p.price*Number(p.operatingPct||0)/100,fixed:0,ad:plan.budget,adMode:'budget'};hypDraw(base,base);}
+function hypStart(){const p=P();if(!p){$('hypManualStatus').textContent='Выберите сохранённый товар.';return;}const u=unitEconomics(p),plan=launchPlan(p,calOrders(p));if(!calc(p).valid){$('hypManualStatus').textContent=u.missing||'Проверьте вводные запуска.';$('hypManualOutput').innerHTML='';$('hypManualFields').innerHTML='';$('hypManualSave').disabled=true;return;}const base={days:30,price:p.price,discount:p.spp??0,orders:p.months[0][0],buy:p.buy,stock:null,cost:p.cost,comm:p.comm+u.fee+Number(p.operatingPct||0),logistics:Number.isFinite(u.logistics)?u.logistics*u.b:0,other:Number(p.other||0)+Number(p.storagePerSale||0)+Number(p.acceptancePerSale||0)+Number(p.defectPerSale||0),fixed:0,ad:plan.budget,adMode:'budget'};hypDraw(base,base);}
 function hypDraw(base,scenario){$('hypManualFields').innerHTML=hypFields.map(([k,label])=>`<tr><td>${label}</td>${[base,scenario].map((v,i)=>`<td><input class="in" inputmode="decimal" data-hyp="${k}" data-col="${i}" value="${esc(v[k]??'')}" ${i===1&&k==='days'?'readonly':''}></td>`).join('')}</tr>`).join('')+`<tr><td>База рекламы</td>${[base,scenario].map((v,i)=>`<td><select class="in" data-hyp="adMode" data-col="${i}">${[['orders','От заказов'],['sales','От продаж'],['budget','Бюджет ₽']].map(([k,l])=>`<option value="${k}" ${v.adMode===k?'selected':''}>${l}</option>`).join('')}</select></td>`).join('')}</tr>`;hypPaint();}
 function hypRead(){const v=[{},{}];for(const el of $('hypManualFields').querySelectorAll('[data-hyp]')){const k=el.dataset.hyp,raw=el.value.trim(),x=k==='adMode'?raw:k==='stock'&&!raw?null:hDecimal(raw);if(k!=='adMode'&&x!==null&&(!Number.isFinite(x)||x<0||['buy','discount'].includes(k)&&x>=(k==='discount'?100:101)||k==='buy'&&x>100))throw Error('Проверьте '+k);v[+el.dataset.col][k]=x;}v[1].days=v[0].days;if(v[0].days<=0||!v.every(x=>x.price>0&&x.comm<=100))throw Error('Проверьте период, цену, комиссию');return v;}
 function hypPaint(){try{const [base,after]=hypRead(),a=shbHypCalc(base),b=shbHypCalc(after);const f=x=>x===null?'—':launchFormat.format(x);$('hypManualOutput').innerHTML=hypRows.map(([k,l])=>{const x=a[k],y=b[k],d=x==null||y==null?null:y-x,rounded=d==null?null:Math.round(d*100)/100;return `<tr><td>${l}</td><td>${f(x)}</td><td>${f(y)}</td><td class="${rounded>0?'pos':rounded<0?'neg':''}">${rounded>0?'+':''}${f(d)}${['buy','margin','drrOrders','drrSales'].includes(k)&&d!=null?' п.п.':''}</td></tr>`;}).join('');$('hypManualStatus').textContent='Изменение прибыли: '+f(b.profit-a.profit)+' ₽';$('hypManualSave').disabled=false;}catch(e){$('hypManualOutput').innerHTML='';$('hypManualStatus').textContent=e.message;$('hypManualSave').disabled=true;}}
-$('hypManualStart').onclick=hypStart;$('hypManualFields').oninput=e=>{const el=e.target;if(el.dataset.hyp==='days'&&el.dataset.col==='0'){$('hypManualFields').querySelector('[data-hyp="days"][data-col="1"]').value=el.value;}hypPaint();};
+$('hypManualStart').onclick=hypStart;$('hypManualFields').oninput=e=>{const el=e.target;if(el.dataset.hyp==='adMode'){const col=el.dataset.col;try{const v=hypRead()[+col],prev=el.dataset.prev||el.querySelector('option[selected]').value;const budget=shbHypCalc({...v,adMode:prev}).ad;const den=v.price*v.orders*(el.value==='sales'?v.buy/100:1);if(el.value!=='budget'&&den<=0){el.value=prev;$('hypManualStatus').textContent='Нет базы для пересчёта ДРР.';return;}$('hypManualFields').querySelector('[data-hyp="ad"][data-col="'+col+'"]').value=el.value==='budget'?budget:budget*100/den;el.dataset.prev=el.value;}catch(e){$('hypManualStatus').textContent=e.message;return;}}if(el.dataset.hyp==='days'&&el.dataset.col==='0'){$('hypManualFields').querySelector('[data-hyp="days"][data-col="1"]').value=el.value;}hypPaint();};
 $('hypManualSave').onclick=()=>{try{const [base,after]=hypRead();const entry={id:crypto.randomUUID(),name:$('hypManualName').value.trim()||((P()?.name||'Гипотеза')+' · '+launchToday()),mp:S.mp,base,after,savedAt:new Date().toISOString(),version:'SHB-37-manual',note:$('hypManualNote').value,result:[shbHypCalc(base),shbHypCalc(after)]};(S.manualHypotheses??=[]).push(entry);mark();hypList();$('hypManualStatus').textContent='Сохранено локально.';}catch(e){$('hypManualStatus').textContent=e.message;}};
 function hypList(){$('hypManualList').innerHTML='<option value="">Локальные гипотезы</option>'+(S.manualHypotheses||[]).filter(h=>h.mp===S.mp).map(h=>`<option value="${esc(h.id)}">${esc(h.name)}</option>`).join('');}
 $('hypManualList').onchange=e=>{const h=(S.manualHypotheses||[]).find(h=>h.id===e.target.value);if(h){hypDraw(h.base,h.after);$('hypManualName').value=h.name;$('hypManualNote').value=h.note||'';}};hypList();
