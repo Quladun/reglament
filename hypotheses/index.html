@@ -1,64 +1,613 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Гипотезы · Шабиевы</title><style>
-:root{color-scheme:light dark;font:15px system-ui;--line:#8885}body{max-width:1180px;margin:28px auto;padding:0 16px}section{border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}h1,h2{margin:0 0 14px}label{display:flex;flex-direction:column;gap:5px}input,select,button,textarea{font:inherit;padding:9px;border:1px solid var(--line);border-radius:7px;min-width:0}button{cursor:pointer}button:disabled{cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}small,p{line-height:1.5}.scroll{overflow:auto}#status{white-space:pre-wrap}</style><a id="backlink" href="../">← Регламент Шабиевы</a><h1>Гипотезы · SHB</h1><p>Факт TrueStats, расчётная база и сценарий разделены. Источник — только TrueStats Shab. ChatGPT обновляет закрытое хранилище SHB; сайт читает опубликованные в нём снимки после входа Google. Гипотезы сохраняются в общей истории.</p>
-<section><h2>Данные и подключение ChatGPT</h2><label>Открыть проверенный снимок SHB с устройства<input id="localReport" type="file" accept=".json,application/json"></label><p id="sourceMode" role="status"></p><button id="connect">Войти через Google</button> <button id="refresh" disabled>Обновить данные</button> <button id="logout" hidden>Выйти</button><p id="status" role="status">Войдите в Google под аккаунтом с доступом к закрытому хранилищу SHB.</p><div class="grid"><label>Площадка<select id="mp"><option value="">Все</option><option>WB</option><option>Ozon</option></select></label><label>Кабинет<select id="acc"></select></label><label>Поиск<input id="search" placeholder="Название или артикул"></label><label>Показывать<select id="scope"><option value="ready">С продажами и выкупом</option><option value="all">Весь каталог</option></select></label><label>Товар<select id="product"></select></label><label>Начало периода<input type="date" id="from"></label><label>Конец периода<input type="date" id="to"></label></div></section>
-<section><h2>Факт и параметры базы</h2><p id="fact">Нет данных</p><div class="grid"><label>Дата цены<input id="date" type="date"></label><label>Режим цены<select id="mode"><option value="source">Из источника</option><option value="manual">Ручная цена (допущение)</option></select></label><label>Цена продавца, ₽<input id="price" type="number" min="0" step="0.01" readonly></label><label><span id="discountName">Скидка площадки, %</span><input id="spp" readonly></label><label>Процент выкупа за 14 дней, %<input id="buy" readonly></label><label>ДРР от реализации, %<input id="drr" readonly></label></div><p id="meta"></p><p id="lineItems"></p><label>Логистика на заказ, ₽ · можно уточнить вручную<input type="number" id="shipping" min="0" step="any"></label><small id="shipInfo"></small></section>
-<section><h2>Гипотеза</h2><div class="grid"><label>Изменение цены, %<input id="delta" type="number" value="0" step="0.1"></label><label>Новые заказы за период, шт.<input id="orders" type="number" min="0" step="1"></label><label>Изменение выкупа, п.п.<input id="bd" type="number" value="0" step="0.1"></label></div><p>Допущения: ДРР и ставка эффективной комиссии неизменны; логистика масштабируется с заказами, себестоимость — с продажами; прочие подтверждённые расходы фиксированы в пределах периода. Эффект цены на спрос не прогнозируется автоматически.</p><button id="calc">Рассчитать гипотезу</button><p id="error" role="alert"></p><div class="scroll"><table><thead><tr><th>Показатель</th><th>База</th><th>Гипотеза</th><th>Изменение</th></tr></thead><tbody id="result"></tbody></table></div><p id="bridge"></p></section>
-<section><h2>Сохранённые гипотезы</h2><div class="grid"><label>Название<input id="name"></label><label>Автор<input id="author"></label><label>Комментарий<textarea id="note"></textarea></label></div><button id="save" disabled>Сохранить гипотезу</button><p id="history"></p><select id="versions"></select> <button id="view">Открыть сохранённую версию</button><pre id="saved" style="white-space:pre-wrap"></pre></section>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Гипотезы · Шабиевы</title><style>
+:root{font:15px/1.42 system-ui;color:#172d42;background:#f5f8fb;--line:#d9e2ea;--teal:#00695f}
+*{box-sizing:border-box}body{max-width:1180px;margin:16px auto;padding:0 12px}section{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}h1,h2{margin:0;font-size:19px}h1{font-size:23px}label{display:flex;flex-direction:column;gap:4px;font-size:13px}input,select,button,textarea{font:inherit;padding:8px;border:1px solid #bccbd7;border-radius:7px;min-width:0;background:white;color:inherit;max-width:100%}input:read-only:not([type=file]),select:disabled{background:#eff4f7;color:#476379}button,summary{cursor:pointer;font-weight:600}button:disabled{cursor:not-allowed;opacity:.5}button:not(:disabled):hover{border-color:var(--teal)}.primary{background:var(--teal);color:white}.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar h1,.bar h2{margin-right:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:12px 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left;width:39%}th{background:#eef4f7}td input:not([type=checkbox]),td select{width:100%;text-align:right}td input[data-over]{border-color:var(--teal)}#inputs td{width:31%}#inputs td:first-child{width:38%}.scroll{overflow:auto}.positive{color:#00754c}.negative,#error{color:#b12726}small,details,p{color:#476379;margin:8px 0;overflow-wrap:anywhere}summary{color:#244863}#bridge{font-size:21px;font-weight:700}#result tr[data-focus]{font-weight:700;background:#edf7f6}#product,#versions{width:100%}#versions{margin:8px 0}.links{font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:var(--teal)}[hidden]{display:none!important}
+@media(max-width:600px){body{padding:0 4px;font-size:14px}section{padding:10px}td,th{padding:6px 3px}td{font-size:13px}td input,td select{padding:8px 4px;font-size:14px}#output{min-width:540px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#inputs td:first-child{width:34%}#inputs td{width:33%}h1{font-size:20px}button{font-size:13px}}
+</style></head><body>
+<a id="backlink" href="../">← Регламент Шабиевы</a>
+<div class="bar"><h1>Гипотезы · SHB</h1><button id="gpt" class="links">Через GPT</button></div>
+<textarea readonly hidden id="prompt" style="width:100%" rows="5"></textarea>
+<section><div class="bar"><h2>Товар и расчёт</h2><button id="manual">Ручной расчёт</button></div>
+<details id="sources"><summary>Источники и обновление</summary>
+<div class="bar"><button id="connect">Войти через Google</button><button id="refresh" disabled>Обновить данные</button><button id="logout" hidden>Выйти</button></div>
+<label>Открыть проверенный снимок SHB с устройства<input id="localReport" type="file" accept=".json,application/json"></label>
+<p id="status" role="status">Загрузите снимок TrueStats Shab или войдите в Google для чтения последнего отчёта SHB.</p></details>
+<p id="sourceMode" role="status"></p>
+<div class="grid">
+<label>Площадка<select id="mp"><option value="">Все</option><option>WB</option><option>Ozon</option></select></label>
+<label>Кабинет<select id="acc"></select></label>
+<label>Поиск<input id="search" placeholder="Название или артикул"></label>
+<label>Показывать<select id="scope"><option value="ready">С данными</option><option value="size">Только размеры</option><option value="all">Весь каталог</option></select></label>
+<label>Начало периода<input type="date" id="from"></label><label>Конец периода<input type="date" id="to"></label>
+</div><label>Товар<select id="product"></select></label><small id="matches"></small>
+<div id="panel" hidden><p id="fact"></p><div class="grid"><label>Дата цены<input id="date" type="date"></label>
+<label>База<select id="mode"><option value="source">Из источника</option><option value="manual">Ручные допущения</option></select></label></div>
+<p id="point"></p><details><summary>Расходы и сверка</summary><p id="meta"></p><p id="lineItems"></p><p id="shipInfo"></p></details></div>
+</section>
+<section id="editor" hidden><div class="bar"><h2 id="title">Сравнение</h2><button id="reset">Сбросить «После»</button></div><p id="caption"></p>
+<div id="fields"><div class="scroll"><table><thead><tr><th>Вводные</th><th>До</th><th>После</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<p class="links" id="rates"></p><div class="bar"><button class="links" id="resetB">Вернуть доставку «До»</button><button class="links" id="resetP">Вернуть доставку «После»</button></div>
+<label id="bandGuard" hidden><span><input id="bandCheck" type="checkbox"> При смене ценового диапазона Ozon комиссия и логистика проверены</span></label>
+</div>
+<p id="error" role="alert"></p><div id="bridge" role="status"></div>
+<div class="scroll"><table id="output"><thead><tr><th>Показатель</th><th>До</th><th>После</th><th>Изменение</th></tr></thead><tbody id="result"></tbody></table></div>
+<div id="details"><div class="grid"><label>Название<input id="name"></label><label>Автор<input id="author"></label><label>Комментарий<textarea id="note" rows="1"></textarea></label></div>
+<div class="bar"><button id="draft">Сохранить черновик и скачать</button><button class="primary" id="save" disabled>Сохранить в Google SHB</button></div><p id="saveInfo"></p></div>
+</section>
+<section><h2>Сохранённые гипотезы</h2><p id="history"></p>
+<label>Сравнение<select id="versions"></select></label><div class="bar"><button id="view">Открыть сохранённую версию</button><button id="edit">Открыть для правки</button><button id="attach">Сопоставить с выбранным фактом</button><button id="hide">Скрыть в этом сеансе</button><button id="restore">Показать скрытые</button></div>
+<div class="bar"><button id="trashGoogle" hidden>В корзину Google SHB</button></div><details id="binPanel" hidden><summary>Общая корзина</summary><label>Удалённая гипотеза<select id="trashList"></select></label><button id="restoreGoogle">Восстановить в Google SHB</button></details>
+<p id="saved" role="status"></p><label>Открыть файл гипотезы<input type="file" id="import" accept=".json,application/json"></label>
+</section>
 <script>
 'use strict';
-if(new URLSearchParams(location.search).get('embedded')==='1'&&window.parent!==window){document.getElementById('backlink').hidden=true;document.body.style.margin='16px auto';}
-const $=id=>document.getElementById(id), KEY='SHB.hypotheses.v1', HIST=KEY+'.history', VERSION='1.1.0', fmt=n=>Number.isFinite(n)?n.toLocaleString('ru-RU',{maximumFractionDigits:2}):'Нет данных', num=n=>typeof n==='number'&&Number.isFinite(n), req=(x,msg)=>{if(!x)throw Error(msg)}, key=p=>JSON.stringify([p.marketplace,p.accountId,p.id]);
-let data=null,current=null,last=null,hist=[],token='',busy=false;const SHEET='1ox2TcYSH81_jpRsIgCucb_zRknctDWSj4j-vs_igo-g',CLIENT='509012515337-redtkken48671umgeojq723n56a4dulj.apps.googleusercontent.com',API='https://sheets.googleapis.com/v4/spreadsheets/'+SHEET+'/values/';
-const dateISO=d=>d.toISOString().slice(0,10), moscow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()), add=(s,n)=>{let d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return dateISO(d)}, window14=()=>{const end=current?.to||add(moscow(),-1);return [add(end,-13),end]};
-function validate(d){req(d&&d.project==='SHB'&&d.source==='TrueStats Shab'&&typeof d.updatedAt==='string'&&Number.isFinite(Date.parse(d.updatedAt))&&Array.isArray(d.catalog)&&Array.isArray(d.snapshots),'Неверный проект, источник или формат');let ids=new Set();for(const p of d.catalog){req(['WB','Ozon'].includes(p.marketplace)&&p.accountId!=null&&p.id!=null&&String(p.id)!=='0','Нет составного ключа товара');req(!ids.has(key(p)),'Дубли товара');ids.add(key(p))}let snaps=new Set();for(const s of d.snapshots){req(ids.has(key(s))&&/^\d{4}-\d{2}-\d{2}$/.test(s.from)&&/^\d{4}-\d{2}-\d{2}$/.test(s.to)&&s.from<=s.to,'Снимок без товара или периода');let k=JSON.stringify([key(s),s.from,s.to]);req(!snaps.has(k),'Дубли снимков');snaps.add(k)}return d}
-function opts(el,items){el.replaceChildren();for(const [value,label] of items){let o=document.createElement('option');o.value=value;o.textContent=label;el.append(o)}}
-function filters(){let a=$('acc').value;opts($('acc'),[['','Все кабинеты'],...new Map((data?.catalog||[]).filter(p=>!$('mp').value||p.marketplace===$('mp').value).map(p=>[String(p.accountId),p.accountName||String(p.accountId)])).entries()]);if([...$('acc').options].some(o=>o.value===a))$('acc').value=a;products()}
-let localMode=false;
-function qualified(s){return s.fact?.totalSales>0&&s.fact?.realisation>0&&s.buyout&&s.buyout.sales+s.buyout.rejectionsAndReturns>0;}
-function products(){const active=new Set((data?.snapshots||[]).filter(s=>qualified(s)&&s.from===$('from').value&&s.to===$('to').value).map(key));let old=$('product').value,q=$('search').value.toLowerCase();let list=(data?.catalog||[]).filter(p=>($('scope').value==='all'||active.has(key(p)))&&(!$('mp').value||p.marketplace===$('mp').value)&&(!$('acc').value||String(p.accountId)===$('acc').value)&&[p.name,p.vendorCode,p.id].join(' ').toLowerCase().includes(q));opts($('product'),[['','Выберите товар'],...list.map(p=>[key(p),[p.marketplace,p.accountName||p.accountId,p.vendorCode,p.id,p.name].filter(Boolean).join(' · ')])]);if(list.some(p=>key(p)===old))$('product').value=old;select()}
-function clear(){last=null;$('save').disabled=true;$('result').replaceChildren();$('bridge').textContent='';$('error').textContent=''}
-function select(){clear();current=(data?.snapshots||[]).find(s=>key(s)===$('product').value&&s.from===$('from').value&&s.to===$('to').value)||null;let f=current?.fact,w=current?.buyout;
- const best=(current?.prices||[]).filter(p=>p.date>=current.from&&p.date<=current.to&&num(p.sellerPrice)&&p.sellerPrice>0).sort((a,b)=>b.date.localeCompare(a.date))[0];
- $('date').value=best?.date||'';$('date').min=current?.from||'';$('date').max=current?.to||'';
- $('mode').value='source';$('price').value='';$('delta').value='0';$('bd').value='0';
- $('discountName').textContent=current?.marketplace==='Ozon'?'Соинвест Ozon, %':'СПП, %';
- $('shipping').value=f?.ordersCount>0&&f.totalSales<=f.ordersCount&&num(f.logistics)?f.logistics/f.ordersCount:'';
- const ship=f?.ordersCount>0?f.logistics/f.ordersCount:null;
- $('shipInfo').textContent=f?'За период на заказ '+fmt(ship)+' ₽, на продажу '+fmt(f.totalSales>0?f.logistics/f.totalSales:null)+' ₽. '+(f.totalSales>f.ordersCount?'Продаж больше, чем заказов. Укажите сопоставимую стоимость на заказ для прогноза.':''):'';
- $('lineItems').textContent=f?'Комиссия и эквайринг '+fmt(f.effectiveCommission)+' ₽ · реклама '+fmt(f.advertisingExpense)+' ₽ · ДРР от заказов '+fmt(f.orders>0?100*f.advertisingExpense/f.orders:null)+'% · себестоимость '+fmt(f.costOfSales)+' ₽ · логистика '+fmt(f.logistics)+' ₽. '+(f.otherBreakdown||[]).map(x=>x.name+' '+fmt(x.amount)+' ₽').join(' · ')+(f.totalSales>0&&f.costOfSales===0?' · Себестоимость не подтверждена, прибыль предварительная.':''):'';
-let [a,b]=window14();let ok=w&&w.from===a&&w.to===b&&Number.isInteger(w.sales)&&Number.isInteger(w.rejectionsAndReturns)&&w.sales>=0&&w.rejectionsAndReturns>=0&&w.sales+w.rejectionsAndReturns>0;let buy=ok?100*w.sales/(w.sales+w.rejectionsAndReturns):null;let drr=f&&num(f.realisation)&&f.realisation>0&&num(f.advertisingExpense)&&f.advertisingExpense>=0?100*f.advertisingExpense/f.realisation:null;$('buy').value=num(buy)?fmt(buy):'';$('drr').value=num(drr)?fmt(drr):'';$('meta').textContent='Окно выкупа: '+a+' — '+b+(ok?' · '+w.sales+' / ('+w.sales+' + '+w.rejectionsAndReturns+')': ' · нет подтверждённых данных за полное окно')+(current?.preliminary?' · предварительные данные':'');$('fact').textContent=f?'Период '+current.from+' — '+current.to+' · Заказы: '+fmt(f.ordersCount)+' · Реализация: '+fmt(f.realisation)+' ₽ · Продажи нетто: '+fmt(f.totalSales)+' · Прибыль до налогов: '+fmt(f.profitBeforeTax)+' ₽':'Нет финансового снимка за выбранный период';$('orders').value=f&&Number.isInteger(f.ordersCount)?f.ordersCount:'';price()}
-function price(){clear();let d=current?.prices?.find(p=>p.date===$('date').value);$('spp').placeholder='Нет данных';$('price').title=d?.source||'Цена не подтверждена';$('price').readOnly=$('mode').value==='source';if($('price').readOnly)$('price').value=num(d?.sellerPrice)?d.sellerPrice:'';$('spp').value=num(d?.discountPercent)?fmt(d.discountPercent):'';}
-function model(p,o,b,spp,r){let sold=o*b/100,rev=p*sold,cost=sold*r.costPerSale,commission=rev*r.commissionRate,logistics=o*r.logisticsPerOrder,ad=rev*r.adRate,other=r.otherFixed,profit=rev-cost-commission-logistics-ad-other;return [p,num(spp)?p*(1-spp/100):null,o,b,sold,rev,cost,commission,logistics,ad,other,profit,rev?profit/rev*100:null]}
-const labels=['Цена продавца, ₽','Цена покупателя, ₽','Заказы, шт.','Выкуп, %','Ожидаемые продажи, шт.','Реализация, ₽','Себестоимость, ₽','Комиссия и эквайринг, ₽','Логистика, ₽','Реклама, ₽','Прочие подтверждённые расходы, ₽','Прибыль до налогов, ₽','Маржинальность, %'];
-function calculate(){clear();try{req(current,'Нет финансового снимка');let f=current.fact,w=current.buyout,d=current.prices?.find(p=>p.date===$('date').value),[a,b]=window14();req(w&&w.from===a&&w.to===b&&Number.isInteger(w.sales)&&Number.isInteger(w.rejectionsAndReturns)&&w.sales>=0&&w.rejectionsAndReturns>=0&&w.sales+w.rejectionsAndReturns>0,'Нет подтверждённого выкупа за 14 дней');let br=100*w.sales/(w.sales+w.rejectionsAndReturns);req(!num(w.sourcePercent)||Math.abs(w.sourcePercent-br)<=0.011,'Расхождение выкупа с источником');req($('mode').value==='manual'||(d&&num(d.sellerPrice)&&d.sellerPrice>0&&d.date>=current.from&&d.date<=current.to),'Нет цены заказов за выбранный день. Выберите дату или ручной ввод.');
- const discount=num(d?.discountPercent)&&d.discountPercent>=0&&d.discountPercent<100?d.discountPercent:null;
- req(f?.costOfSales>0,'Себестоимость не подтверждена. Факт оставлен без прогноза.');
- req($('shipping').value.trim()!==''&&num(+$('shipping').value)&&+$('shipping').value>=0,'Проверьте логистику на заказ для прогноза.');
-let fields=['realisation','totalSales','ordersCount','costOfSales','effectiveCommission','logistics','advertisingExpense','otherExpenses','profitBeforeTax'];req(fields.every(k=>num(f[k]))&&f.realisation>0&&f.totalSales>0&&Number.isInteger(f.totalSales)&&Number.isInteger(f.ordersCount)&&f.ordersCount>0&&['costOfSales','logistics','advertisingExpense'].every(k=>f[k]>=0),'Неполные или некорректные финансовые данные');req(Array.isArray(f.otherBreakdown)&&f.otherBreakdown.every(x=>typeof x.name==='string'&&num(x.amount))&&Math.abs(f.otherBreakdown.reduce((s,x)=>s+x.amount,0)-f.otherExpenses)<=0.02000001,'Нет сверенной расшифровки прочих расходов');let check=f.realisation-f.costOfSales-f.effectiveCommission-f.logistics-f.advertisingExpense-f.otherExpenses;req(Math.abs(check-f.profitBeforeTax)<=0.02000001,'Расходы не сходятся с прибылью источника');let p=Number($('price').value),o=Number($('orders').value),dp=Number($('delta').value),db=Number($('bd').value);req(['price','orders','delta','bd','shipping'].every(id=>$(id).value.trim()!=='')&&p>0&&Number.isInteger(o)&&o>=0&&Number.isFinite(dp)&&dp>-100&&Number.isFinite(db)&&br+db>=0&&br+db<=100,'Некорректные параметры');const band=x=>x<=100?0:x<=300?1:2;
- if(current.marketplace==='Ozon'){const reference=current.prices?.find(z=>z.date===current.to)||[...current.prices||[]].sort((a,b)=>b.date.localeCompare(a.date))[0];req((!reference||band(reference.sellerPrice)===band(p))&&band(p)===band(p*(1+dp/100)),'Цена перешла в другой диапазон Ozon. Сверьте тарифы в расчёте запуска.');}
- let r={costPerSale:f.costOfSales/f.totalSales,commissionRate:f.effectiveCommission/f.realisation,logisticsPerOrder:Number($('shipping').value),adRate:f.advertisingExpense/f.realisation,otherFixed:f.otherExpenses};let base=model(p,f.ordersCount,br,discount,r),h=model(p*(1+dp/100),o,br+db,discount,r);let seq=[base,model(p*(1+dp/100),f.ordersCount,br,discount,r),model(p*(1+dp/100),o,br,discount,r),h];let factors=seq.slice(1).map((x,i)=>x[11]-seq[i][11]);for(let i=0;i<labels.length;i++){let tr=document.createElement('tr');for(let v of [labels[i],fmt(base[i]),fmt(h[i]),fmt(num(base[i])&&num(h[i])?h[i]-base[i]:null)]){let td=document.createElement('td');td.textContent=v;tr.append(td)}$('result').append(tr)}$('bridge').textContent='Изменение прибыли: цена '+fmt(factors[0])+' ₽; заказы '+fmt(factors[1])+' ₽; выкуп '+fmt(factors[2])+' ₽. Итого '+fmt(h[11]-base[11])+' ₽.';last={version:VERSION,project:'SHB',sourceUpdatedAt:data.updatedAt,snapshot:JSON.parse(JSON.stringify(current)),date:$('date').value,priceMode:$('mode').value,price:p,orders:o,delta:dp,buyoutChange:db,r,base,h,factors};$('save').disabled=localMode||!token}catch(e){$('error').textContent=e.message}}
-function download(name,obj){let u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-function load(d){data=validate(d);$('status').textContent='Снимок: '+d.updatedAt+' · каталог: '+d.catalog.length+' · финансовых снимков: '+d.snapshots.length;let s=[...d.snapshots].sort((a,b)=>b.to.localeCompare(a.to))[0];$('scope').value=s?'ready':'all';if(!s){$('from').value=$('to').value='';}if(s){$('from').value=s.from;$('to').value=s.to;$('date').value=s.to}filters()}
+const VERSION='SHB-v42.1', num=Number.isFinite, req=(x,msg)=>{if(!x)throw Error(msg)},copy=x=>JSON.parse(JSON.stringify(x)),pos=v=>num(v)&&v>=0;
+const dateISO=d=>d.toISOString().slice(0,10),validDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&num(Date.parse(s))&&dateISO(new Date(s))===s,
+ moscow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),
+ add=(s,n)=>dateISO(new Date(Date.parse(s)+86400000*n)),duration=s=>1+(Date.parse(s.to)-Date.parse(s.from))/86400000;
+const isSize=p=>p.level==='size'||p.level!=='card'&&(p.detail==='size'||p.type==='size'||!!String(p.sizeId??p.size??'').trim()),
+ key=p=>JSON.stringify(['SHB',p.marketplace,String(p.accountId),String(p.id),isSize(p)?'size':'card',isSize(p)?String(p.sizeId??p.size):'']),
+ sk=s=>JSON.stringify([key(s),s.from,s.to]),
+ str=v=>String(v??'').trim(), parse=v=>!str(v)?null:/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(str(v))?Number(str(v).replace(',','.')):NaN;
+function validate(d){
+ req(d&&d.project==='SHB'&&d.source==='TrueStats Shab'&&num(Date.parse(d.updatedAt))&&Array.isArray(d.catalog),'Неверный проект, источник или формат.');
+ const rows=d.snapshots??(d.snapshot?.metrics?.batchMode===true?d.snapshot.metrics.snapshots:null);
+ req(Array.isArray(rows),'Нет массива снимков.');
+ const ids=new Map(),snaps=new Map(),today=moscow();
+ function check(p){req(p&&(!p.project||p.project==='SHB')&&['WB','Ozon'].includes(p.marketplace)&&str(p.accountId)&&str(p.id)&&String(p.id)!=='0'&&(!isSize(p)||str(p.sizeId??p.size)),'Проверьте проект, площадку, кабинет, артикул и размер.')}
+ for(const p of d.catalog){check(p);req(!ids.has(key(p)),'Дубли в каталоге.');ids.set(key(p),p)}
+ for(const s of rows){
+  check(s);req(validDate(s.from)&&validDate(s.to)&&s.from<=s.to&&s.to<today&&!s.metrics?.batchMode,'Некорректный или незавершённый период отчёта.');
+  if(!ids.has(key(s))){
+   const card=ids.get(key({...s,level:'card'}))||{};
+   ids.set(key(s),{id:s.id,marketplace:s.marketplace,accountId:s.accountId,level:isSize(s)?'size':'card',size:s.size,sizeId:s.sizeId,accountName:s.accountName||card.accountName,vendorCode:s.vendorCode||card.vendorCode,name:s.name||card.name||s.vendorCode||s.id});
+  }
+  const old=snaps.get(sk(s));
+  if(old){
+   if(JSON.stringify(old)===JSON.stringify(s))continue;
+   const a=Date.parse(old.updatedAt??old.loadedAt),b=Date.parse(s.updatedAt??s.loadedAt);
+   req(num(a)&&num(b)&&a!==b,'Конфликт версий финансовой строки.');
+   if(b<a)continue;
+  }
+  snaps.set(sk(s),s);
+ }
+ return {...d,catalog:[...ids.values()],snapshots:[...snaps.values()]};
+}
+function pricePoints(s){
+ const m=s.metrics||{}, pp=[...(Array.isArray(s.prices)?s.prices:[]),...(Array.isArray(m.weeklyInputs?.cardOrderHistory)?m.weeklyInputs.cardOrderHistory:[])];
+ if(m.pricePoint)pp.push(m.pricePoint);
+ return pp.filter(d=>d&&validDate(d.date)&&d.date>=s.from&&d.date<=s.to&&num(d.sellerPrice)&&d.sellerPrice>0&&
+  (d.accountId==null||String(d.accountId)===String(s.accountId))&&(!d.marketplace||d.marketplace===s.marketplace)&&(d.article==null||String(d.article)===String(s.id))&&!/продаж|sale/i.test(d.kind||d.priceType||''))
+  .sort((a,b)=>b.date.localeCompare(a.date)||Number(/рнп|rnp/i.test(b.source))-Number(/рнп|rnp/i.test(a.source)));
+}
+function redemption(s){
+ const w=s.buyout||s.metrics?.weeklyInputs?.redemption14;
+ const sold=w?.totalSales??w?.sales,r=w?.rejectionsAndReturns;
+ if(!w||w.from!==add(s.to,-13)||w.to!==s.to||![sold,r].every(v=>Number.isSafeInteger(v)&&v>=0)||sold+r===0)return null;
+ const pct=100*sold/(sold+r),given=w.sourcePercent??w.averageRedemption;
+ return given!=null&&(!num(given)||Math.abs(pct-given)>.01100001)?null:pct;
+}
+const percent=(v,t)=>num(v)&&num(t)&&t>0?100*v/t:null;
+function facts(s){
+ const f=s.fact||s.metrics?.fact||s.metrics||{},wb=s.marketplace==='WB',a=f.advertisingExpense,R=f.realisation,Q=f.ordersCount,S=f.totalSales;
+ const errors=[];
+ const check=(c,m)=>{if(!c)errors.push(m)};
+ const transferable=wb&&num(f.toTransfer)&&num(f.compensation);
+ const fee=transferable?R-f.toTransfer+f.compensation:num(f.nominalCommission)&&num(f.commissionAcquiring)?f.nominalCommission+f.commissionAcquiring:f.effectiveCommission;
+ const points=num(f.compensationPoints)?f.compensationPoints:isSize(s)&&s.verifiedPointsAlias===true&&num(f.sales)&&num(f.wbCompensationAmount)&&Math.abs(f.sales+f.wbCompensationAmount-R)<.02?f.wbCompensationAmount:null;
+ const correction=num(f.compensation)&&(wb||num(points))?-f.compensation+(wb?0:points):null;
+ const parts=Array.isArray(f.otherBreakdown)?f.otherBreakdown:[
+  ...[['expense','Операционные'],['storage','Хранение'],['otherDeduction','Прочие удержания'],['fines','Штрафы'],['acceptanceSum','Приёмка']].map(([k,name])=>({name,amount:f[k]})),{name:'Компенсации без баллов',amount:correction}];
+ const F=parts.length&&parts.every(x=>x&&str(x.name)&&num(x.amount))?parts.reduce((n,x)=>n+x.amount,0):null;
+ const profit=num(f.profit)&&num(f.tax)?f.profit+f.tax:f.profitBeforeTax;
+ const buy=redemption(s),stock=pos(f.stockBalanceOverall)?f.stockBalanceOverall:s.verifiedStockBalance===true&&pos(f.stockBalance)?f.stockBalance:null;
+ const turnover=stock!=null&&S>0?stock*duration(s)/S:null;
+ const drr=percent(a,R),drrz=percent(a,f.orders);
+ check(Number.isSafeInteger(S)&&S>0&&num(R)&&R>0,'Нет положительных продаж и реализации.');
+ check(Number.isSafeInteger(Q)&&Q>0,'Нет заказов для ставки логистики.');
+ check(num(f.costOfSales)&&f.costOfSales>0,'Себестоимость не подтверждена.');
+ check(pos(f.logistics)&&pos(a)&&pos(fee)&&num(profit),'Неполные расходы или прибыль.');
+ check(num(F)&&(f.otherExpenses==null||Math.abs(f.otherExpenses-F)<=.02000001),'Нет сверенной расшифровки прочих расходов.');
+ if(!wb&&f.compensation!=null)check(num(correction),'Не подтверждены баллы Ozon.');
+ if(num(correction)&&parts.some(x=>/компенсац/i.test(x?.name)))check(Math.abs(parts.filter(x=>/компенсац/i.test(x.name)).reduce((n,x)=>n+x.amount,0)-correction)<=.02000001,'Расхождение компенсаций.');
+ check(Math.abs(R-f.costOfSales-fee-f.logistics-a-F-profit)<=.02000001,'Расходы расходятся с прибылью более чем на 2 коп.');
+ check(num(buy),'Нет сверенного выкупа за 14 дней.');
+ for(const [v,source] of [[drr,f.drr],[drrz,f.drrz]])if(num(v)&&source!=null)check(num(source)&&Math.abs(source-v)<=.01100001,'Проверьте ДРР в отчёте.');
+ const ship=pos(f.logistics)&&Q>0?f.logistics/Q:null;
+ const base={days:duration(s),orders:Q,buy,stock,cost:S>0?f.costOfSales/S:null,comm:percent(fee,R),logistics:S>Q?null:ship,other:0,fixed:F,ad:drr,adMode:'sales'};
+ return {f,profit,fee,parts,transferable,stock,turnover,drr,drrz,buy,ship,errors:[...new Set(errors)],base};
+}
+function fromBuyer(buyer,discount){req(num(discount)&&discount>=0&&discount<100,'Введите скидку от 0 до 100% (не включая 100).');return num(buyer)?buyer/(1-discount/100):null}
+function ordersOf(v){
+ if(!v.funnel)return v.orders;
+ req(Number.isSafeInteger(v.views)&&v.views>=0&&[v.ctr,v.cart,v.conversion].every(n=>pos(n)&&n<=100),'Проверьте показы и три конверсии воронки.');
+ return Math.round(v.views*v.ctr*v.cart*v.conversion/1e6);
+}
+function delivery(v,rates,custom){
+ if(!rates||custom)return v.logistics;
+ req([rates.forward,rates.back,rates.fee].every(pos),'Не заполнен тариф доставки.');
+ return num(v.buy)?rates.forward+(1-v.buy/100)*rates.back+(v.buy/100)*rates.fee:null;
+}
+const ceilSafe=x=>Math.max(0,Math.ceil(x-Number.EPSILON*Math.max(1,Math.abs(x))*8));
+function model(v,rates=null,custom=false,target=null){
+ const orders=ordersOf(v),price=v.price,b=v.buy/100,days=v.days,stock=v.stock??null,perOrder=delivery(v,rates,custom);
+ req(Number.isSafeInteger(days)&&days>=1&&days<=3650,'Укажите период от 1 до 3650 дней.');
+ req(num(price)&&price>0,'Нужна положительная цена продавца. Выберите дату или ручную базу.');
+ req(v.discount==null||pos(v.discount)&&v.discount<100,'Проверьте скидку.');
+ req(pos(orders)&&orders<=Number.MAX_SAFE_INTEGER,'Укажите количество заказов.');
+ req(pos(v.buy)&&v.buy<=100,'Укажите выкуп от 0 до 100%.');
+ req(stock===null||pos(stock),'Остаток не может быть отрицательным.');
+ req(pos(v.cost)&&pos(v.comm)&&v.comm<=100&&pos(v.other)&&num(v.fixed),'Проверьте себестоимость, комиссию и другие расходы.');
+ req(pos(perOrder),'Укажите сопоставимую логистику на заказ.');
+ req(pos(v.ad)&&['orders','sales','budget'].includes(v.adMode),'Укажите ставку рекламы или бюджет.');
+ const sold=orders*b,revenue=sold*price,ordered=orders*price,cost=sold*v.cost,commission=revenue*v.comm/100,logistics=orders*perOrder,other=sold*v.other,fixed=v.fixed;
+ const ad=v.adMode==='budget'?v.ad:(v.adMode==='sales'?revenue:ordered)*v.ad/100;
+ const profit=revenue-cost-commission-logistics-other-fixed-ad;
+ const contribution=b*(price*(1-v.comm/100)-v.cost-v.other)-perOrder-(v.adMode==='budget'?0:price*(v.adMode==='sales'?b:1)*v.ad/100);
+ const constant=fixed+(v.adMode==='budget'?ad:0);
+ const row={days,price,buyer:num(v.discount)?price*(1-v.discount/100):null,discount:v.discount??null,orders,ordered,buy:v.buy,sold,stock,turnover:sold>0&&stock!==null?stock*days/sold:null,revenue,cost,commission,logistics,perOrder,perSale:sold>0?logistics/sold:null,other,fixed,ad,drrOrders:percent(ad,ordered),drrSales:percent(ad,revenue),profit,margin:percent(profit,revenue),contribution,breakEven:contribution>0?ceilSafe(constant/contribution):null,keep:contribution>0?ceilSafe((constant+(target??profit))/contribution):null};
+ req(Object.values(row).every(n=>n===null||num(n)&&Math.abs(n)<=Number.MAX_SAFE_INTEGER),'Слишком большое число для точного расчёта.');
+ return row;
+}
+function comparison(d){
+ const base={...d.base},after={...base,...d.overrides,days:base.days};
+ if(d.deliveryRates&&!d.customPlanShipping)after.logistics=null;
+ const a=model(base,d.deliveryRates,d.customBaseShipping);
+ return [a,model(after,d.deliveryRates,d.customPlanShipping,a.profit)];
+}
+function changeAd(v,mode){
+ const q=ordersOf(v),b=v.buy/100;
+ req(pos(q)&&pos(v.ad)&&pos(v.price)&&num(v.buy),'Сначала заполните цену, выкуп, заказы и ставку.');
+ const denom=mode=>'budget'===mode?100:q*v.price*(mode==='sales'?b:1);
+ req(denom(mode)>0,'Для этой базы ДРР нет оборота. Сохранён прежний ввод.');
+ return v.ad*denom(v.adMode)/denom(mode);
+}
+function resizeBase(v,days){
+ req(Number.isInteger(days)&&days>0&&days<=3650&&v.days>0,'Укажите период от 1 до 3650 дней.');
+ const ratio=days/v.days;
+ for(const k of [v.funnel?'views':'orders','fixed',...(v.adMode==='budget'?['ad']:[])])if(num(v[k]))v[k]=v[k]*ratio;
+ if(v.funnel)v.views=Math.round(v.views);
+ v.days=days;
+}
 
-async function request(range,init={},suffix=''){req(token,'Сначала войдите в Google');const r=await fetch(API+encodeURIComponent(range)+suffix,{...init,headers:{Authorization:'Bearer '+token,...init.headers}});if(r.status===401||r.status===403)throw Error('Нет доступа к SHB или истёк сеанс Google. Войдите повторно.');if(!r.ok)throw Error('Google Sheets: '+r.status);return r.json()}
+const $=id=>document.getElementById(id),txt=(id,s)=>$(id).textContent=s,
+ fmt=(n,money=false)=>num(n)?n.toLocaleString('ru-RU',{minimumFractionDigits:money?2:0,maximumFractionDigits:2}):'—',
+ rub=n=>num(n)?fmt(n,true)+' ₽':'—',pct=n=>num(n)?fmt(n)+'%':'—',value=n=>num(n)?n.toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:2}):'',
+ id=()=>crypto.randomUUID(),inputs=[
+ ['days','Период, дней'],['price','Цена продавца, ₽'],['discount','Скидка, %'],['buyer','Цена покупателя, ₽'],
+ ['funnel','Заказы по воронке'],['views','Показы'],['ctr','CTR, %'],['cart','Клик → корзина, %'],['conversion','Корзина → заказ, %'],
+ ['orders','Заказы, шт.'],['buy','Выкуп, %'],['stock','Остаток, шт.'],['cost','Себестоимость, ₽/шт.'],['comm','Комиссия и эквайринг, %'],['logistics','Доставка, ₽/заказ'],['other','Другие расходы, ₽/шт.'],['fixed','Прочие за период, ₽'],['adMode','Режим рекламы'],['ad','Ставка, % или бюджет, ₽']
+ ],
+ columns=[['days','Период, дней'],['price','Цена продавца, ₽'],['buyer','Цена покупателя, ₽'],['discount','Скидка, %'],['orders','Заказы, шт.'],['ordered','Заказы, ₽'],['buy','Выкуп, %'],['sold','Ожидаемые продажи, шт.'],['stock','Общий остаток, шт.'],['turnover','Запас, дней'],['revenue','Выручка до скидки, ₽'],['cost','Себестоимость, ₽'],['commission','Комиссия и эквайринг, ₽'],['logistics','Логистика, ₽'],['perSale','Логистика на продажу, ₽'],['other','Другие переменные, ₽'],['fixed','Прочие за период, ₽'],['ad','Реклама, ₽'],['drrOrders','ДРР от заказов, %'],['drrSales','ДРР от продаж, %'],['profit','Прибыль до налогов, ₽'],['margin','Маржа, %'],['breakEven','Заказов для безубыточности'],['keep','Заказов для прибыли «До»']];
+const field=(k,n)=>n===0?({discount:'spp',logistics:'shipping',ad:'drr'}[k]||k):({orders:'orders',price:'delta',buy:'bd'}[k]||'after'+k);
+let data=null,current=null,config=null,last=null,hist=[],manualHist=[],drafts=[],token='',busy=false,localMode=false,saving=false,hiddenIds=new Set(),errors=new Map(),sourceIssues=[],pending=null,mode='empty',attachment=null;
+if(window.parent!==window)$('backlink').hidden=true;
+function opts(el,items){el.replaceChildren();for(const [value,label] of items){let o=document.createElement('option');o.value=value;o.textContent=label;el.append(o)}}
+const inputID=(k,n)=>k==='orders'&&!n?'baseOrders':field(k,n);
+function prepare(){
+ for(const [k,label] of inputs){
+  const tr=document.createElement('tr');tr.id='row'+k;
+  const labelCell=document.createElement('td');labelCell.id='label'+k;labelCell.textContent=label;tr.append(labelCell);
+  for(const n of [0,1]){
+   const cell=document.createElement('td'),el=document.createElement(k==='adMode'?'select':'input');
+   el.id=inputID(k,n);el.setAttribute('aria-label',label+' · '+(n?'После':'До'));
+   if(k==='adMode')opts(el,[['sales','От продаж, %'],['orders','От заказов, %'],['budget','Бюджет, ₽']]);
+   else if(k==='funnel')el.type='checkbox';else el.inputMode='decimal';
+   el.oninput=()=>input(k,n,el);el.onblur=()=>{if(config&&!errors.has(el.id))sync()};
+   cell.append(el);tr.append(cell);
+  }
+  $('inputs').append(tr);
+ }
+}
+const values=n=>n?{...config.base,...config.overrides,days:config.base.days}:config.base;
+function sync(active){
+ if(!config)return;
+ const locked=mode==='fact'&&$('mode').value==='source';
+ const title=config.marketplace==='Ozon'?'Соинвест Ozon, %':'СПП, %';
+ txt('labeldiscount',title);
+ for(const [k] of inputs){
+  const funnelField=['views','ctr','cart','conversion'].includes(k);
+  $('row'+k).hidden=funnelField&&!values(0).funnel&&!values(1).funnel;
+  for(const n of [0,1]){
+   const v=values(n),el=$(inputID(k,n)),custom=n?config.customPlanShipping:config.customBaseShipping;
+   const readOnly=!n&&locked&&k!=='logistics'||n&&k==='days'||k==='orders'&&v.funnel||funnelField&&!v.funnel||k==='buyer'&&(!pos(v.discount)||v.discount>=100);
+   if(k==='funnel'||k==='adMode')el.disabled=!!readOnly;else el.readOnly=!!readOnly;
+   if(k==='discount')el.setAttribute('aria-label',title+' · '+(n?'После':'До'));
+   el.toggleAttribute('data-over',!!n&&Object.hasOwn(config.overrides,k));
+   if(el===active||errors.has(el.id))continue;
+   let x=v[k];
+   if(k==='buyer')x=num(v.price)&&num(v.discount)?v.price*(1-v.discount/100):null;
+   if(k==='orders'&&v.funnel)try{x=ordersOf(v)}catch{x=null}
+   if(k==='logistics')try{x=delivery(v,config.deliveryRates,custom)}catch{x=null}
+   if(k==='funnel')el.checked=!!x;else el.value=k==='adMode'?x:value(x);
+   el.placeholder=k==='buyer'&&v.discount==null?'Нет скидки':'—';
+  }
+ }
+ const t=config.deliveryRates;
+ txt('rates',t?'На отправку '+rub(t.forward)+' · возврат '+rub(t.back)+' · за продажу '+rub(t.fee)+'.':'Доставка задаётся на один заказ.');
+ $('resetB').hidden=!config.customBaseShipping;$('resetP').hidden=!config.customPlanShipping;
+}
+function input(k,n,el){
+ if(!config)return;
+ const v=values(n),dest=n?config.overrides:config.base;
+ errors.delete(el.id);
+ try{
+  if(k==='adMode'){dest.ad=changeAd(v,el.value);dest.adMode=el.value}
+  else if(k==='funnel'){dest.funnel=el.checked;if(!el.checked&&v.funnel)try{dest.orders=ordersOf(v)}catch{}}
+  else{
+   const x=parse(el.value);
+   req(x===null||num(x),'Введите число с запятой или точкой.');
+   if(k==='days')resizeBase(dest,x);
+   else if(k==='buyer'){dest.price=fromBuyer(x,v.discount)}
+   else if(k==='stock'&&x===null){if(n)delete dest.stock;else dest.stock=config.original.stock??null}
+   else{
+    if(k==='discount')errors.delete(inputID('buyer',n));
+    if(k==='orders'||k==='views')req(x==null||Number.isSafeInteger(x),'Количество вводится целым числом.');
+    if(k==='logistics')config[n?'customPlanShipping':'customBaseShipping']=true;
+    if(k==='ad'&&n)dest.adMode=v.adMode;
+    dest[k]=x;
+   }
+  }
+  if(['price','buyer','comm','logistics'].includes(k))$('bandCheck').checked=false;
+ }catch(e){if(k==='adMode'){el.value=v.adMode;txt('error',e.message);return}errors.set(el.id,e.message)}
+ sync(el);paint();
+}
+function difference(a,b,money=false,pp=false){
+ const d=num(a)&&num(b)?b-a:null,v=num(d)?Math.round(Math.abs(d)*100):null;
+ return {text:v===null?'—':(v===0?'':d>0?'+':'−')+fmt(Math.abs(d),money)+(pp?' п.п.':''),cls:!v?'':d>0?'positive':'negative'};
+}
+function draw([a,b]){
+ $('result').replaceChildren();
+ const top=difference(a.profit,b.profit,true);
+ txt('bridge','Изменение прибыли '+top.text+' ₽');$('bridge').className=top.cls;
+ for(const [k,l] of columns){
+  const tr=document.createElement('tr'),money=l.includes('₽'),d=difference(a[k],b[k],money,l.includes('%'));
+  if(k==='profit')tr.dataset.focus='1';
+  for(const text of [l,fmt(a[k],money),fmt(b[k],money),d.text]){let td=document.createElement('td');td.textContent=text;tr.append(td)}
+  tr.lastChild.className=d.cls;$('result').append(tr)
+ }
+}
+function clear(){last=null;$('draft').disabled=$('save').disabled=true;$('result').replaceChildren();txt('bridge','');txt('error','');txt('saveInfo','')}
+function paint(){
+ clear();if(!config)return;
+ const band=n=>n<=100?0:n<=300?1:2;
+ const needs=config.marketplace==='Ozon'&&[config.original.price,values(0).price,values(1).price].filter(num).some(p=>band(p)!==band(values(0).price));
+ $('bandGuard').hidden=!needs;
+ try{
+  if(errors.size)throw Error([...errors.values()][0]);
+  if(mode==='fact'&&$('mode').value==='source'&&sourceIssues.length)throw Error(sourceIssues.join(' ')+' Доступна ручная база.');
+  req(!needs||$('bandCheck').checked,'Проверьте тарифы Ozon при переходе в другой диапазон цены.');
+  const result=comparison(config);draw(result);
+  last={...copy(config),version:VERSION,project:'SHB',base:copy(config.base),after:copy(values(1)),result,bandConfirmed:needs&&$('bandCheck').checked,attachment};
+  $('draft').disabled=false;refreshPublish();
+ }catch(e){txt('error',e.message)}
+}
+function start(c,title,caption,kind){
+ mode=kind;config=copy(c);config.overrides??={};config.original??=copy(c.base);
+ errors.clear();attachment=null;pending=null;$('bandCheck').checked=!!c.bandConfirmed;
+ $('fields').hidden=$('details').hidden=$('reset').hidden=$('editor').hidden=false;
+ $('panel').hidden=kind!=='fact';txt('title',title);txt('caption',caption);
+ $('name').value=title;$('note').value='';sync();paint();
+}
+function resetShipping(n){
+ const flag=n?'customPlanShipping':'customBaseShipping';config[flag]=false;
+ if(n)delete config.overrides.logistics;else config.base.logistics=config.original.logistics;
+ errors.delete(inputID('logistics',n));sync();paint()
+}
+$('resetB').onclick=()=>resetShipping(0);$('resetP').onclick=()=>resetShipping(1);
+$('reset').onclick=()=>{
+ config.overrides={};config.customPlanShipping=false;
+ for(const [k] of inputs)errors.delete(inputID(k,1));sync();paint()
+};
+$('bandCheck').onchange=paint;
+$('manual').onclick=()=>start({marketplace:$('mp').value||'WB',source:'manual',base:{days:7,adMode:'sales',stock:null,discount:null,other:0,fixed:0}},'Ручная гипотеза','Введите базу в колонке «До». Измените только нужные параметры в «После».','manual');
+function filters(keep=false){
+ const old=$('acc').value;opts($('acc'),[['','Все кабинеты'],...new Map((data?.catalog||[]).filter(p=>!$('mp').value||p.marketplace===$('mp').value).map(p=>[String(p.accountId),p.accountName||String(p.accountId)]))]);
+ if([...$('acc').options].some(o=>o.value===old))$('acc').value=old;products(keep===true)
+}
+function products(keep=false){
+ const active=new Set((data?.snapshots||[]).filter(s=>s.from===$('from').value&&s.to===$('to').value&&(s.fact||s.metrics?.fact||s.metrics)?.totalSales>0&&(s.fact||s.metrics?.fact||s.metrics)?.realisation>0&&num(redemption(s))).map(key));
+ const old=$('product').value,q=$('search').value.toLowerCase().trim();
+ const all=(data?.catalog||[]).filter(p=>(!$('mp').value||p.marketplace===$('mp').value)&&(!$('acc').value||String(p.accountId)===$('acc').value)&&[p.name,p.vendorCode,p.id,p.size,p.sizeId].join(' ').toLowerCase().includes(q));
+ const scope=$('scope').value;
+ let list=all.filter(p=>scope==='all'||(scope==='size'?isSize(p):active.has(key(p))));
+ let fallback=!list.length&&scope==='size';
+ if(fallback)list=all.filter(p=>!isSize(p));
+ txt('matches',(fallback?'Размеров нет, доступны карточки. ':'')+'Найдено '+list.length);
+ opts($('product'),[['','Выберите товар'],...list.map(p=>[key(p),[p.marketplace,p.accountName||p.accountId,p.vendorCode,p.id,p.name,isSize(p)?'размер '+(p.size||p.sizeId):'карточка'].filter(Boolean).join(' · ')])]);
+ if(list.some(p=>key(p)===old))$('product').value=old;
+ if(keep!==true)select();else current=null;
+}
+function select(){
+ current=(data?.snapshots||[]).find(s=>key(s)===$('product').value&&s.from===$('from').value&&s.to===$('to').value)||null;
+ clear();config=null;mode='empty';$('panel').hidden=$('editor').hidden=true;
+ if(!current){if($('product').value)txt('matches','Нет финансовой строки за этот период. Можно создать ручной расчёт.');return}
+ const {f,profit,fee,parts,transferable,stock,turnover,drr,drrz,buy,ship,errors:issues}=facts(current);
+ sourceIssues=issues;
+ const points=pricePoints(current);
+ $('date').value=points[0]?.date||'';$('date').min=current.from;$('date').max=current.to;
+ $('mode').value='source';
+ txt('fact','Факт TrueStats · '+current.from+' — '+current.to+' · заказов '+fmt(f.ordersCount)+' на '+rub(f.orders)+' · продажи '+fmt(f.totalSales)+' шт. · реализация '+rub(f.realisation)+' · прибыль до налогов '+rub(profit)+(current.preliminary?' (предварительно)':'')+' · остаток '+fmt(stock)+' · запас '+fmt(turnover)+' дн.'+(num(turnover)&&num(f.salesTurnover)&&Math.abs(f.salesTurnover-turnover)>.011?' · оборачиваемость отличается от отчёта':''));
+ txt('meta','Выкуп '+add(current.to,-13)+' — '+current.to+' · '+pct(buy)+' · ДРР от продаж '+pct(drr)+' · от заказов '+pct(drrz)+' · реклама '+rub(f.advertisingExpense)+' · себестоимость '+rub(f.costOfSales)+' · комиссия с эквайрингом '+rub(fee)+(transferable?' по перечислению WB':''));
+ txt('lineItems','Прочие · TrueStats · '+current.from+' — '+current.to+' · '+parts.filter(Boolean).map(x=>x.name+' '+(x.amount>0?'+':'')+rub(x.amount)).join(' · '));
+ txt('shipInfo','Логистика '+rub(f.logistics)+' · на заказ '+rub(ship)+' · на продажу '+rub(f.totalSales>0?f.logistics/f.totalSales:null)+(f.totalSales>f.ordersCount?' · Продажи опережают заказы. Для модели нужна ручная ставка.':''));
+ price();
+}
+function price(){
+ if(!current)return;
+ const d=pricePoints(current).find(p=>p.date===$('date').value),b=facts(current).base;
+ b.price=d?.sellerPrice??null;b.discount=pos(d?.discountPercent)&&d.discountPercent<100?d.discountPercent:null;
+ const item=data.catalog.find(p=>key(p)===key(current));
+ txt('point',d?'Цена заказов · '+d.date+' · '+(d.source||'TrueStats')+' · продавец '+rub(b.price)+' · покупатель '+rub(d.buyerPrice)+' · '+(current.marketplace==='Ozon'?'соинвест ':'СПП ')+pct(b.discount):'За выбранный день нет цены заказов. Выберите другую дату или ручную базу.');
+ start({base:b,source:'TrueStats Shab',sourceId:current.snapshotId||sk(current),sourceUpdatedAt:data.updatedAt,snapshot:current,date:$('date').value,priceMode:$('mode').value,marketplace:current.marketplace},item?.name||String(current.id),current.marketplace+' · '+(item.accountName||current.accountId)+' · '+current.id+(isSize(current)?' · размер '+(current.size||current.sizeId):'')+' · '+($('mode').value==='source'?'База по данным отчёта':'Ручная база. '+sourceIssues.join(' ')),'fact');
+}
+function load(d,keep=false){
+ const next=validate(d);
+ if(data?.snapshots.length&&!next.snapshots.length)throw Error('Нет полных строк. Предыдущий отчёт сохранён.');
+ data=next;
+ const s=[...data.snapshots].sort((a,b)=>Number(duration(b)===7)-Number(duration(a)===7)||b.to.localeCompare(a.to))[0];
+ $('scope').value=s?'ready':'all';$('from').value=s?.from||'';$('to').value=s?.to||'';
+ txt('status','Загрузка '+d.updatedAt+' · каталог '+data.catalog.length+' · финансовых строк '+data.snapshots.length+(d.unallocated?' · нераспределённых строк '+d.unallocated.length:'')+(s?.preliminary?' · часть данных предварительная':''));
+ txt('sourceMode',(localMode?'Файл на устройстве':'Google SHB')+' · '+(s?s.from+' — '+s.to+(s.to!==add(moscow(),-1)?' · архивный период':''):'нет финансовых снимков'));
+ filters(keep)
+}
+$('mp').onchange=filters;$('acc').onchange=products;$('search').oninput=products;$('product').onchange=select;
+for(const k of ['scope','from','to'])$(k).onchange=products;
+$('date').onchange=price;$('mode').onchange=price;
+$('from').max=$('to').max=add(moscow(),-1);
+$('gpt').onclick=async()=>{
+ const end=add(moscow(),-1);
+ $('prompt').value='Обнови полный отчёт SHB из TrueStats Shab по всем кабинетам WB и Ozon. Период '+add(end,-6)+' — '+end+' по Москве, выкуп с '+add(end,-13)+' по '+end+'. Собери каталог, финансы карточек и размеров отдельно, остатки и историю цен и скидок по заказам из РНП. Сверь суммы и версии, не заменяй полный отчёт частичным. Верни совместимый JSON SHB.';
+ $('prompt').hidden=false;$('prompt').select();try{await navigator.clipboard.writeText($('prompt').value);$('gpt').textContent='Запрос скопирован'}catch{}
+};
+
+const SHEET='1ox2TcYSH81_jpRsIgCucb_zRknctDWSj4j-vs_igo-g',CLIENT='509012515337-redtkken48671umgeojq723n56a4dulj.apps.googleusercontent.com',API='https://sheets.googleapis.com/v4/spreadsheets/'+SHEET+'/values/';
+function download(name,obj){let u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+async function request(range,init={},suffix=''){req(token,'Сначала войдите в Google');const r=await fetch(API+encodeURIComponent(range)+suffix,{...init,headers:{Authorization:'Bearer '+token,...init.headers}});if(r.status===401||r.status===403)throw Error('Нет доступа к SHB или истёк сеанс Google. Войдите повторно.');if(!r.ok)throw Error('Ошибка получения данных Google SHB.');return r.json()}
 async function rows(range){return (await request(range)).values||[]}
-async function pull(){if(busy)return;busy=true;$('refresh').disabled=true;try{const [m,c,f,h]=await Promise.all([rows('Meta!A2:F2'),rows('Catalog!A2:F'),rows('Snapshots!A2:F'),rows('Hypotheses!A2:E')]);const [project,source,updatedAt,nc,ns,state]=m[0]||[];req(project==='SHB'&&source==='TrueStats Shab','Неверный источник');req(state==='ready'||state==='partial','Хранилище ещё заполняется');req(c.length===Number(nc)&&f.length===Number(ns),'Снимок обновляется или неполон. Повторите обновление.');const catalog=c.map(([marketplace,accountId,accountName,id,vendorCode,name])=>({marketplace,accountId:String(accountId),accountName,id:String(id),vendorCode,name}));const snapshots=f.map(([marketplace,accountId,id,from,to,payload])=>({...JSON.parse(payload),marketplace,accountId:String(accountId),id:String(id),from,to}));hist=h.map(x=>JSON.parse(x[4])).filter(x=>x.project==='SHB');load({project,source,updatedAt,catalog,snapshots});localMode=false;$('sourceMode').textContent=snapshots.length?'Данные Google SHB':'В Google пока нет финансовых снимков. Откройте файл SHB с устройства.';history();$('status').textContent+=(state==='partial'?' · каталог доступен; финансовые снимки могут отсутствовать':'')+' · обновлено из общего хранилища';}catch(e){$('status').textContent=e.message}finally{busy=false;$('refresh').disabled=!token}}
 function identity(){return new Promise((resolve,reject)=>{if(window.google?.accounts?.oauth2)return resolve(window.google.accounts.oauth2);let sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=()=>resolve(window.google.accounts.oauth2);sc.onerror=()=>reject(Error('Не удалось открыть вход Google'));document.head.append(sc)})}
-$('connect').onclick=async()=>{try{const oauth=await identity();token=await new Promise((resolve,reject)=>oauth.initTokenClient({client_id:CLIENT,scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>r.access_token?resolve(r.access_token):reject(Error('Вход не выполнен')),error_callback:()=>reject(Error('Вход прерван'))}).requestAccessToken({prompt:''}));$('logout').hidden=false;await pull()}catch(e){$('status').textContent=e.message}};
+$('connect').onclick=async()=>{try{const oauth=await identity();token=await new Promise((resolve,reject)=>oauth.initTokenClient({client_id:CLIENT,scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>r.access_token?resolve(r.access_token):reject(Error('Вход не выполнен')),error_callback:()=>reject(Error('Вход прерван'))}).requestAccessToken({prompt:''}));$('connect').hidden=true;$('logout').hidden=false;await pull()}catch(e){$('status').textContent=cleanError(e)}};
+const cleanError=e=>/^[А-ЯЁ]/.test(e?.message)?e.message:'Не удалось прочитать SHB. Проверьте подключение и доступ.';
+function decode(list){
+ return list.map(([marketplace,accountId,id,from,to,payload])=>{
+  const p=JSON.parse(payload);
+  req((!p.marketplace||p.marketplace===marketplace)&&(p.accountId==null||String(p.accountId)===String(accountId))&&(p.id==null||String(p.id)===String(id))&&(!p.from||p.from===from)&&(!p.to||p.to===to),'Снимок не соответствует строке.');
+  return {...p,marketplace,accountId:String(accountId),id:String(id),from,to}
+ })
+}
+async function pull(){
+ if(busy||saving)return;busy=true;$('refresh').disabled=true;
+ const session=token;
+ try{
+  const m=await rows('Meta!A2:F2'),[c,f,h]=await Promise.all([rows('Catalog!A2:F'),rows('Snapshots!A2:F'),rows('Hypotheses!A2:E')]);
+  const [project,source,updatedAt,nc,ns,state]=m[0]||[];
+  req(JSON.stringify(m)===JSON.stringify(await rows('Meta!A2:F2'))&&c.length===Number(nc)&&f.length===Number(ns)&&['ready','partial'].includes(state),'Отчёт обновляется. Повторите позже.');
+  if(session!==token)return;
+  req(project==='SHB'&&source==='TrueStats Shab','Проверьте проект.');
+  adoptLedger(h);
+  req(!data?.snapshots?.length||state==='ready','Доступна лишь часть отчёта. Оставлен предыдущий снимок.');
+  const catalog=c.map(([marketplace,accountId,accountName,id,vendorCode,name])=>({marketplace,accountId:String(accountId),accountName,id:String(id),vendorCode,name}));
+  const d=validate({project,source,updatedAt,catalog,snapshots:decode(f)});
+  try{
+   const more=await rows('Meta!A4:G6');
+   if(more[0]?.[0]==='Сверка SHB'&&more[0]?.[1]===updatedAt)d.unallocated=more.slice(1).map(r=>JSON.parse(r[6]));
+  }catch{}
+  if(session!==token)return;
+  if(session!==token)return;
+  req(!data?.snapshots?.length||d.snapshots.length,'Пустой ответ. Оставлен предыдущий снимок.');
+  localMode=false;load(d,['launch','manual','trusted-copy','copy'].includes(mode));
+ }catch(e){txt('status',cleanError(e))}finally{busy=false;$('refresh').disabled=!token;historyButtons();refreshPublish()}
+}
+function wipe(){
+ token='';ledgerReady=false;bin=[];ledgerRows=[];operation=null;data=current=config=last=attachment=pending=null;localMode=false;hist=[];drafts=[];manualHist=[];hiddenIds.clear();filters();historyList();
+ for(const k of ['name','author','note','search'])$(k).value='';
+ for(const k of ['sourceMode','saved','fact','point','meta','lineItems','shipInfo','title','caption','rates'])txt(k,'');
+ for(const [k] of inputs)for(const n of [0,1]){$(inputID(k,n)).value='';$(inputID(k,n)).checked=false}
+ $('refresh').disabled=$('logout').hidden=true;$('connect').hidden=false;txt('status','Вы вышли из хранилища SHB.')
+}
+$('logout').onclick=()=>{if(token&&window.google?.accounts?.oauth2)window.google.accounts.oauth2.revoke(token,()=>{});wipe()};
 $('refresh').onclick=pull;
-$('logout').onclick=()=>{if(token&&window.google?.accounts?.oauth2)window.google.accounts.oauth2.revoke(token,()=>{});token='';data=null;current=null;localMode=false;$('sourceMode').textContent='';last=null;hist=[];filters();history();$('saved').textContent='';$('refresh').disabled=true;$('logout').hidden=true;$('status').textContent='Вы вышли из хранилища SHB'};
-window.addEventListener('message',e=>{if(e.origin!=='https://quladun.github.io'||e.source!==window.parent||e.data?.type!=='SHB_MARKETPLACE'||!['WB','Ozon'].includes(e.data.marketplace))return;$('mp').value=e.data.marketplace;filters();});
-$('mp').onchange=filters;$('acc').onchange=products;$('search').oninput=products;$('product').onchange=select;for(let id of ['scope','from','to'])$(id).onchange=products;
 $('localReport').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
- try{const d=validate(JSON.parse(await file.text()));req(d.snapshots.length>0,'В файле нет снимков.');
- req(d.snapshots.every(s=>s.fact&&Array.isArray(s.prices)&&Array.isArray(s.fact.otherBreakdown)),'Неполный финансовый снимок.');
- localMode=true;$('search').value='';$('acc').value='';load(d);
- $('sourceMode').textContent='Локальный файл. Данные открыты до перезагрузки. Публикация в Google отключена.';
- }catch(err){clear();$('sourceMode').textContent='Не удалось открыть снимок SHB. Проверьте файл.';}
-};for(let id of ['date','mode'])$(id).onchange=price;for(let id of ['price','orders','delta','bd'])$(id).oninput=clear;$('calc').onclick=calculate;
-function history(){opts($('versions'),hist.map((h,i)=>[String(i),h.name+' · '+h.savedAt]));$('history').textContent='Версий в общем хранилище: '+hist.length}
+ try{
+  const d=validate(JSON.parse(await file.text()));
+  req(d.snapshots.length&&(!data?.snapshots.length||d.state!=='partial'),'Нет полных финансовых снимков.');
+  localMode=true;$('search').value='';$('acc').value='';load(d);
+ }catch(err){txt('status',cleanError(err))}
+};
+const activeId=entry=>JSON.stringify([entry.project||'SHB',entry.marketplace||entry.mp,entry.id,entry.savedAt]);
+let visible=[];
+function historyLabel(h){
+ const s=h.snapshot;
+ return [h.name,h.marketplace||h.mp||s?.marketplace,s?.accountId||h.accountId,s?.id,s&&isSize(s)?'размер '+(s.size??s.sizeId):h.size!=null||h.sizeId!=null?'размер '+(h.size??h.sizeId):null,h.savedAt,str(h.id).slice(-6)].filter(Boolean).join(' · ')
+}
+function historyList(){
+ visible=[...drafts,...hist,...manualHist].filter(h=>!hiddenIds.has(activeId(h))).sort((a,b)=>str(b.savedAt).localeCompare(str(a.savedAt)));
+ opts($('versions'),visible.map((h,i)=>[String(i),historyLabel(h)]));
+ txt('history','В Google '+hist.length+' · из запусков '+manualHist.length+' · в сеансе '+drafts.length);
+ for(const k of ['view','edit','hide','attach'])$(k).disabled=!visible.length;
+ $('restore').hidden=!hiddenIds.size;opts($('trashList'),bin.map((h,i)=>[String(i),historyLabel(h)]));historyButtons()
+}
+function chosen(){return visible[Number($('versions').value)]}
+function createEntry(){
+ req(last,'Заполните поля модели.');
+ const name=$('name').value.trim()||[last.marketplace||$('mp').value,last.snapshot?.id||$('title').textContent||'Гипотеза',moscow()].filter(Boolean).join(' · ');$('name').value=name;
+ return {...last,name,author:$('author').value.trim(),note:$('note').value,id:id(),savedAt:new Date().toISOString()}
+}
+function appendDraft(e){
+ const same=drafts.find(x=>activeId(x)===activeId(e));
+ if(same)req(JSON.stringify(same)===JSON.stringify(e),'Конфликт версий. Черновик не заменён.');else drafts.push(e);
+ hiddenIds.delete(activeId(e));historyList();$('versions').value=String(visible.findIndex(x=>activeId(x)===activeId(e)));historyButtons()
+}
+$('draft').onclick=()=>{try{
+ const e=createEntry();appendDraft(e);download('SHB-hyp-'+e.id+'.json',e);txt('saveInfo','Черновик добавлен на время сеанса. Сохраните JSON для повторного открытия.');
+}catch(e){txt('error',cleanError(e))}};
+$('import').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+  const x=JSON.parse(await file.text());
+  req(x?.project==='SHB'&&x.id&&x.savedAt&&x.name&&(Array.isArray(x.result)||Array.isArray(x.h)),'Нужна гипотеза SHB.');
+  appendDraft(x);viewEntry(x)
+ }catch(err){txt('saved',cleanError(err))}
+};
+function viewEntry(e){
+ if(!e)return;
+ config=null;clear();mode='view';$('details').hidden=$('reset').hidden=$('fields').hidden=true;$('editor').hidden=false;
+ txt('title',e.name);txt('caption',[e.version,e.savedAt,e.author,e.note,'Только чтение'].filter(Boolean).join(' · '));
+ const legacy=a=>Object.fromEntries(['price','buyer','orders','buy','sold','revenue','cost','commission','logistics','ad','fixed','profit','margin'].map((k,i)=>[k,a[i]]));
+ if(Array.isArray(e.result)&&e.result[0]&&e.result[1])draw(e.result);
+ else if(Array.isArray(e.base)&&Array.isArray(e.h))draw([legacy(e.base),legacy(e.h)]);
+ else txt('error','В архиве отсутствует итог.');
+ txt('saved',e.name+(e.attachment?' · прикреплён факт '+e.attachment.from+' — '+e.attachment.to:''))
+}
+$('view').onclick=()=>viewEntry(chosen());
+$('edit').onclick=()=>{
+ const e=chosen();if(!e)return;
+ try{
+  req((e.version===VERSION||e.version==='SHB-37-manual')&&e.base&&e.after,'Архив доступен только для чтения. Создайте новый расчёт из отчёта.');
+  const c={...copy(e),parentId:e.id,marketplace:e.marketplace||e.mp,overrides:e.overrides||e.after};
+  for(const k of ['id','savedAt','result','after'])delete c[k];
+  start(c,e.name+' · копия','Новый черновик. Архивная версия сохранена.',(hist.includes(e)||manualHist.includes(e))&&!e.snapshot?'trusted-copy':'copy');$('note').value=e.note||'';
+ }catch(err){txt('saved',cleanError(err))}
+};
+$('attach').onclick=()=>{
+ const e=chosen();
+ try{
+  req(e?.snapshot&&current&&key(current)===key(e.snapshot)&&current.from>e.snapshot.to,'Выберите последующий период той же карточки или размера.');
+  const attached={...copy(e),id:id(),parentId:e.id,attachment:copy(current),savedAt:new Date().toISOString()};
+  appendDraft(attached);download('SHB-followup-'+attached.id+'.json',attached);
+  const diff=difference(e.result?.[1]?.profit??e.h?.[11],facts(current).profit,true);
+  txt('saved','Факт приложен к отдельной копии. Прибыль '+rub(facts(current).profit)+(duration(current)===e.base?.days?' · отклонение '+diff.text+' ₽':' · периоды сравните отдельно.'));
+ }catch(err){txt('saved',cleanError(err))}
+};
+$('hide').onclick=()=>{if(chosen())hiddenIds.add(activeId(chosen()));historyList()};
+$('restore').onclick=()=>{hiddenIds.clear();historyList()};
+let ledgerRows=[],bin=[],ledgerReady=false,operation=null;
+const rowId=x=>x.id,historyKey='Hypotheses!A2:E';
+function projectLedger(rows){
+ const entries=new Map(),ops=new Map(),hidden=new Set(),versions=new Map();let issues=0;
+ for(const row of rows){
+  try{
+   const x=JSON.parse(row[4]);
+   if(x?.project==='SHB'&&x.id){
+    req(!entries.has(rowId(x))&&x.id===row[0],'Конфликт идентификатора гипотезы.');
+    entries.set(rowId(x),x);
+   }else if(x?.project==='SHB:history'&&x.scope==='SHB'){
+    if(ops.has(x.id)){req(ops.get(x.id)===row[4],'Повтор операции с другими данными.');continue}
+    const target=entries.get(x.target);
+    req(target&&x.id&&x.id===row[0]&&target.savedAt===x.targetDate&&x.previous===(versions.get(x.target)??null),'Несовместимая версия гипотезы.');
+    req(['trash','restore'].includes(x.action)&&hidden.has(x.target)===(x.action==='restore'),'Неверная операция.');
+    ops.set(x.id,row[4]);versions.set(x.target,x.id);
+    if(x.action==='trash')hidden.add(x.target);else hidden.delete(x.target);
+   }else issues++;
+  }catch{issues++}
+ }
+ const all=[...entries.values()];
+ return {active:all.filter(x=>!hidden.has(x.id)),trash:all.filter(x=>hidden.has(x.id)),versions,issues};
+}
+function adoptLedger(h){
+ const state=projectLedger(h);
+ ledgerRows=copy(h);hist=state.active;bin=state.trash;ledgerReady=state.issues===0;
+ historyList();refreshPublish();
+ if(state.issues)txt('saved','Есть несовместимые строки ('+state.issues+'). Доступно только чтение.');
+}
+function canPublish(){
+ return !!(last&&token&&ledgerReady&&!saving&&!busy&&(
+  mode==='fact'&&current&&!localMode||
+  ['manual','launch','trusted-copy'].includes(mode)&&!last.snapshot&&!last.attachment
+ ))
+}
+function refreshPublish(){
+ $('save').disabled=!canPublish();
+ if(last)txt('saveInfo',canPublish()?'В Google будет добавлена отдельная версия.':'Скачайте JSON для повторного открытия. Для общей записи нужен доступ к Google SHB.');
+}
+const signature=e=>JSON.stringify({...e,id:0,savedAt:0});
+async function record(x,session,check){
+ const raw=JSON.stringify(x);
+ req(raw.length<49000,'Слишком большой размер. Скачайте JSON гипотезы.');
+ const [m,h]=await Promise.all([rows('Meta!A2:F2'),rows(historyKey)]);
+ req(session&&token===session&&m[0]?.[0]==='SHB'&&m[0][1]==='TrueStats Shab','Сменились проект или сеанс. Войдите повторно.');
+ if(!h.some(r=>r[0]===x.id)){
+  req(JSON.stringify(h)===JSON.stringify(ledgerRows)&&ledgerReady,'Список изменился. Обновите данные, сохранив черновик.');
+  await check(m[0]);
+  req(token===session,'Сеанс изменился.');
+  try{
+   await request('Hypotheses!A:E',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:[[x.id,x.savedAt,x.name,x.author,raw]]})},':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS')
+  }catch{}
+ }
+ const after=await rows(historyKey);
+ req(token===session&&after.filter(r=>r[0]===x.id&&r[4]===raw).length===1,'Запись не подтверждена. Повторите сохранение.');
+ adoptLedger(after);
+ req(ledgerReady,'Конфликт версий. Проверьте историю.');
+}
+$('save').onclick=async()=>{
+ if(!canPublish())return;
+ saving=true;$('save').disabled=true;
+ let note='';
+ try{
+  const entry=createEntry();req(entry.author,'Укажите автора.');
+  const sig=signature(entry);
+  if(pending?.sig!==sig)pending={sig,entry};
+  const x=pending.entry;
+  await record(x,token,async meta=>{
+   if(x.snapshot){
+    req(!localMode&&mode==='fact'&&meta[2]===x.sourceUpdatedAt&&meta[5]==='ready','Отчёт изменился или неполон. Сохраните черновик.');
+    const source=validate({project:'SHB',source:'TrueStats Shab',updatedAt:meta[2],catalog:[],snapshots:decode(await rows('Snapshots!A2:F'))}).snapshots.find(s=>sk(s)===sk(x.snapshot));
+    req(JSON.stringify(source)===JSON.stringify(x.snapshot),'Снимок изменился. Обновите данные.');
+   }
+   req(pending?.entry===x&&last&&signature(createEntry())===sig&&JSON.stringify(comparison(x))===JSON.stringify(x.result),'Сменился расчёт. Проверьте вводные.');
+  });
+  req(hist.some(e=>e.id===x.id),'Проверьте сохранение в общей истории.');
+  $('versions').value=String(visible.findIndex(e=>e.id===x.id));
+  note='Версия подтверждена в Google SHB.';
+ }catch(e){txt('error',cleanError(e))}finally{saving=false;refreshPublish();historyButtons();if(note)txt('saveInfo',note)}
+};
+function historyButtons(){
+ $('trashGoogle').hidden=!token||!hist.includes(chosen());
+ $('trashGoogle').disabled=$('restoreGoogle').disabled=!ledgerReady||busy||saving;
+ $('binPanel').hidden=!token||!bin.length
+}
+$('versions').onchange=historyButtons;
+async function action(action){
+ if(saving||busy||!token||!ledgerReady)return;
+ const move=action==='trash',target=move?chosen():bin[Number($('trashList').value)];
+ if(!(move?hist:bin).includes(target))return;
+ const label=move?'В корзину':'Восстановить';
+ if(!window.confirm(label+' в Google SHB — «'+target.name+'», '+target.savedAt+'? Расчёт запуска и отчёт сохранятся.'))return;
+ const prev=projectLedger(ledgerRows).versions.get(target.id)??null;
+ const sig=JSON.stringify([action,target.id,prev]);
+ if(operation?.sig!==sig)operation={sig,entry:{project:'SHB:history',scope:'SHB',id:id(),savedAt:new Date().toISOString(),name:label+' · '+target.name,author:$('author').value.trim()||'Редактор SHB',target:target.id,targetDate:target.savedAt,action,previous:prev}};
+ const x=operation.entry;
+ saving=true;historyButtons();refreshPublish();
+ try{
+  await record(x,token,()=>req((move?hist:bin).includes(target),'Сменился список. Обновите данные.'));
+  req((move?bin:hist).some(e=>e.id===target.id),'Изменение не подтверждено. Проверьте историю.');
+  operation=null;txt('saved',move?'Гипотеза в общей корзине.':'Гипотеза восстановлена.');
+ }catch(e){txt('saved',cleanError(e))}finally{saving=false;refreshPublish();historyButtons()}
+}
+$('trashGoogle').onclick=()=>action('trash');$('restoreGoogle').onclick=()=>action('restore');
+window.addEventListener('message',e=>{
+ if(window.parent===window||e.source!==window.parent||e.origin!==location.origin||e.origin==='null')return;
+ const p=e.data;
+ if(p?.type==='SHB_HYP_HISTORY'&&p.project==='SHB'&&Array.isArray(p.entries)){
+  manualHist=p.entries.filter(x=>x&&(!x.project||x.project==='SHB')&&x.id);historyList();return
+ }
+ if(!['WB','Ozon'].includes(p?.marketplace))return;
+ if(p.type==='SHB_CLEAR_PLAN'){
+  if(mode==='launch'){clear();config=null;current=null;mode='empty';$('panel').hidden=$('editor').hidden=true;txt('matches','Выберите план либо финансовый снимок.')}
+  return
+ }
+ if(p.type==='SHB_MARKETPLACE'){
+  if($('mp').value!==p.marketplace){$('mp').value=p.marketplace;filters()}
+  return
+ }
+ if(p.type==='SHB_HYP_LAUNCH'&&p.project==='SHB'){
+  $('mp').value=p.marketplace;$('search').value='';$('acc').value='';$('product').value='';$('scope').value='ready';filters();
+  if(!p.base||!p.id||p.base.days!==30||p.freight?.mode&&p.freight.mode!=='manual'&&(p.freight.mode!==p.marketplace.toLowerCase()||!p.deliveryRates)){
+   txt('matches','Нет исходных параметров запуска или выбран тариф другой площадки.');return
+  }
+  current=null;start({source:'launch',sourceId:p.sourceId??p.id,launchId:p.id,revision:p.revision,marketplace:p.marketplace,accountId:p.accountId,size:p.size,sizeId:p.sizeId,dl:p.dl,dw:p.dw,dh:p.dh,whk:p.whk,il:p.il,base:p.base,deliveryRates:p.deliveryRates??null,freight:p.freight},p.name||'План запуска','План на 30 дней · без налогов и вложений запуска','launch')
+ }
+});
+prepare();filters();historyList();$('sources').open=true;
 
-$('save').onclick=async()=>{if(!last||!token||localMode)return;const entry={...last,id:crypto.randomUUID(),name:$('name').value.trim(),author:$('author').value.trim(),note:$('note').value,savedAt:new Date().toISOString()};$('save').disabled=true;try{req(entry.name&&entry.author,'Укажите название и автора');req(JSON.stringify(entry).length<49000,'Снимок слишком большой для одной записи');const result=await request('Hypotheses!A:E',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:[[entry.id,entry.savedAt,entry.name,entry.author,JSON.stringify(entry)]]})},':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS');req(result.updates?.updatedRows===1,'Запись не подтверждена');hist.push(entry);history();$('saved').textContent='Сохранено в общем хранилище: '+entry.name;last=null}catch(e){$('error').textContent=e.message;$('save').disabled=!last}};
-$('view').onclick=()=>{let h=hist[Number($('versions').value)];if(h)$('saved').textContent=JSON.stringify(h,null,2)};history();
-</script></html>
+</script></body></html>
