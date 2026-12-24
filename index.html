@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
 <title>Запуск новых товаров · Шабиевы</title>
-<meta name="shb-release" content="SHB-42.2">
-<meta name="calc-version" content="SHB-42.2"><meta name="launch-project" content="Шабиевы">
+<meta name="shb-release" content="SHB-42.3">
+<meta name="calc-version" content="SHB-42.3"><meta name="launch-project" content="Шабиевы">
 <meta name="launch-spreadsheet" content="1iJGYy-BPa85rwWdbtGZwbQJdnsTcyTjW9n5W2s2O8rk">
 <meta name="launch-google-client" content="509012515337-redtkken48671umgeojq723n56a4dulj.apps.googleusercontent.com">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -194,7 +194,7 @@ dialog:not([open]){display:none!important}dialog[open]::backdrop{background:rgba
     <div class="prod">
       <select id="prodSel" translate="no" aria-label="Товар"></select>
       <button class="btn" id="cloudManage" type="button">Корзина и версии</button>
-      <button class="btn" id="cloudBrowse" type="button">Общие файлы и гипотезы</button>
+      <button class="btn" id="cloudBrowse" type="button">Сохранённые расчёты</button>
       <button class="btn" id="cloudLink" type="button">Ссылка</button>
       <button class="btn" id="shbCatalog" type="button">Каталог TrueStats</button>
       <button class="btn" id="addProd" type="button">+ Товар</button>
@@ -208,15 +208,39 @@ dialog:not([open]){display:none!important}dialog[open]::backdrop{background:rgba
     </div>
   </div>
   <style>.cloudBlocked{display:none!important}#cloudDialog{width:min(850px,96vw);max-width:96vw;max-height:90vh;overflow:auto;color:inherit;border:1px solid #ddd}#cloudSavedBin422>div{padding:8px 0;overflow-wrap:anywhere}#cloudDialog details{min-width:0;overflow-wrap:anywhere}#cloudDialog details button{margin:4px 4px 4px 0;max-width:100%;white-space:normal}#cloudRows>div{padding:9px 0;border-bottom:1px solid #dfe4ed;display:flex;align-items:center;flex-wrap:wrap;gap:6px}#cloudRows label{flex:1 1 235px;overflow-wrap:anywhere}#cloudDialog footer{background:white;position:sticky;bottom:0;padding:10px 0}#cloudManage{color:#9a231b}#cloudWarning{padding:10px;color:#9a231b}</style>
+<style>
+#savedBar423,#recovery423 .actions423,#recovery423 .head423{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#savedBar423{margin:6px 0 12px;padding:10px 12px;background:#edf4f1;color:#264a44;border-radius:13px;font-size:13px}
+#savedText423{flex:1 1 240px}
+#savedBar423[hidden],#savedBar423 [hidden],#recovery423:not([open]){display:none!important}
+#recovery423{width:min(850px,95vw);max-height:90vh;overflow:auto;color:inherit;border:1px solid #ddd}
+#recovery423 .head423{justify-content:space-between;margin-bottom:12px}
+#recovery423 .head423 h2{margin:0}
+#recovery423 .item423{padding:11px 0;overflow-wrap:anywhere;border-bottom:1px solid #dbe1dd}
+#recovery423 .item423 .actions423{margin-top:6px}
+#recovery423 .actions423 input{min-width:110px;flex:1 1 190px}
+#recovery423 .actions423 select{max-width:100%;width:auto}
+#recovery423 #recoveryStatus423{font-weight:600}
+@media print{#savedBar423,#recovery423{display:none!important}}
+</style>
+<div id="savedBar423" hidden><span id="savedText423"></span><button type="button" class="btn main" id="connect423">Войти и открыть расчёты</button><button type="button" class="btn" id="device423">Найти на устройстве</button></div>
+<dialog id="recovery423" class="card" aria-labelledby="localHeader423">
+<div class="head423"><h2 id="localHeader423">Расчёты на устройстве</h2><button type="button" class="btn" id="closeLocal423">Закрыть</button></div>
+<div class="actions423"><input class="in" id="localSearch423" type="search" aria-label="Поиск на устройстве" placeholder="Название, артикул или ID"><select class="in" id="localSource423" aria-label="Источник сохранений"><option value="">Все источники</option><option value="work">Рабочие</option><option value="backup">Резервные копии</option><option value="bin">Корзина</option><option value="legacy">Прежние версии</option></select><button class="btn" id="rescan423" type="button">Обновить</button></div>
+<p class="note">Проверяется этот браузер. На другом устройстве откройте ту же страницу в исходном профиле. Для скачанного HTML или JSON используйте «Открыть файл». Восстановление меняет только локальный черновик.</p>
+<p role="status" id="recoveryStatus423"></p>
+<div id="localRows423" translate="no"></div>
+</dialog>
+
 <div id="cloudWarning" hidden role="alert"></div>
 <dialog id="launchDialog" class="card" style="width:min(1150px,96vw);max-width:96vw">
         <form method="dialog"><button class="btn">Закрыть расчёт</button></form>
         <div id="similarLaunch" class="hint" hidden></div><iframe id="launchPreview" title="Расчёт товара" sandbox="allow-scripts" style="width:100%;height:72vh;border:0"></iframe>
       </dialog>
 <dialog id="cloudDialog" class="card">
-<div class="top"><h2>Общие файлы и гипотезы</h2><button class="btn" id="cloudCancel">Закрыть</button></div>
-<div class="savebox"><button class="btn" id="cloudLogin">Войти через Google</button><button class="btn" id="cloudRefresh">Обновить</button><button class="btn" id="cloudHyp">Гипотезы</button></div>
-<p class="note" id="cloudInfo" role="status"></p>
+<div class="top"><h2>Сохранённые расчёты SHB</h2><button class="btn" id="cloudCancel">Закрыть</button></div>
+<div class="savebox"><button class="btn" id="cloudLogin">Войти через Google</button><button class="btn" id="cloudRefresh">Обновить</button><button class="btn" id="cloudHyp">Гипотезы</button><button class="btn" id="openLocal423">Найти на устройстве</button><button class="btn" id="resetFilter423">Сбросить фильтры</button></div>
+<p class="note" id="cloudTotals423"></p><p class="note" id="cloudInfo" role="status"></p>
 <div class="savebox"><select class="in" id="cloudMode" aria-label="Состояние"><option value="active">Активные</option><option value="bin">Корзина</option><option value="local">Скрытые на устройстве</option></select>
 <select class="in" id="cloudMP" aria-label="Площадка" translate="no"><option value="">Все площадки</option><option>WB</option><option>Ozon</option></select>
 <input class="in" id="cloudSearch" type="search" placeholder="Название или ID" aria-label="Поиск сохранения"></div>
@@ -241,7 +265,7 @@ dialog:not([open]){display:none!important}dialog[open]::backdrop{background:rgba
 
   </div>
 
-<p id="empty42" hidden class="card">Выберите общее сохранение, добавьте товар или откройте файл во вкладке «Данные».</p><section id="data" class="pane" hidden><div class="card"><h2>Данные SHB</h2><div class="savebox"><button class="btn" id="dataConnect">Вход Google</button><button class="btn" id="dataRefresh">Обновить общие записи</button><button class="btn" id="dataImport">Открыть HTML / JSON</button><button class="btn" id="template42">Шаблон JSON</button><button class="btn" id="localCopies42">Скачать локальные версии</button><button class="btn" id="restoreLocalBin42">Вернуть черновик</button><button class="btn" id="exportOneJSON">Выбранный товар · JSON</button><button class="btn" id="exportOneHTML">Выбранный товар · HTML</button><button class="btn" id="dataExport">Скачать JSON</button><button class="btn" id="dataHtml">Скачать HTML</button></div><p id="dataStatus" role="status"></p><label>Импорт JSON<textarea id="dataText" class="in" rows="4" style="width:100%"></textarea></label><button class="btn" id="dataPaste">Импортировать</button></div></section>
+<p id="empty42" hidden class="card">Выберите общее сохранение, добавьте товар или откройте файл во вкладке «Данные».</p><section id="data" class="pane" hidden><div class="card"><h2>Данные SHB</h2><div class="savebox"><button class="btn" id="dataConnect">Вход Google</button><button class="btn" id="dataRefresh">Обновить общие записи</button><button class="btn" id="dataImport">Открыть HTML / JSON</button><button class="btn" id="template42">Шаблон JSON</button><button class="btn" id="dataLocal423">Найти сохранённые расчёты</button><button class="btn" id="localCopies42">Скачать локальные версии</button><button class="btn" id="restoreLocalBin42">Вернуть черновик</button><button class="btn" id="exportOneJSON">Выбранный товар · JSON</button><button class="btn" id="exportOneHTML">Выбранный товар · HTML</button><button class="btn" id="dataExport">Скачать JSON</button><button class="btn" id="dataHtml">Скачать HTML</button></div><p id="dataStatus" role="status"></p><label>Импорт JSON<textarea id="dataText" class="in" rows="4" style="width:100%"></textarea></label><button class="btn" id="dataPaste">Импортировать</button></div></section>
 <section id="ab" class="pane" hidden><div class="card"><h2>АБ-тесты обложек</h2><p class="note">Кнопка «Сохранить тест» записывает его в этом браузере. Для команды используйте отдельное сохранение. Без показов и кликов разница CTR не доказывает значимость.</p><div class="savebox"><select id="abSelect" translate="no" aria-label="Локальные тесты"></select><button class="btn" id="abNew">Новый тест</button><button class="btn" id="abRefresh">Обновить список</button></div><div class="card"><h3>Тесты команды SHB</h3><div class="savebox">
 <button class="btn" id="abLogin42">Войти через Google</button>
 <button class="btn" id="abRead42">Обновить общие тесты</button>
@@ -251,7 +275,7 @@ dialog:not([open]){display:none!important}dialog[open]::backdrop{background:rgba
 <label>Артикул <input translate="no" id="abArticle" class="in" type="text"></label><div class="grid"><div><h3>Фото A</h3><img id="abPreviewA" style="max-width:180px;max-height:220px" hidden><input id="abFileA" type="file" accept="image/jpeg,image/png,image/webp"><input class="in" id="abUrlA" placeholder="HTTPS-ссылка"><label>CTR A, % <input class="in" id="abCtrA" inputmode="decimal"></label><details><summary>Проверить по показам и кликам</summary><label>Показы A<input id="abviewsA" class="in" inputmode="numeric"></label><label>Клики A<input id="abclicksA" class="in" inputmode="numeric"></label><p class="note">Сохраняется рассчитанный CTR. При нуле показов — прочерк.</p></details></div><div><h3>Фото B</h3><img id="abPreviewB" style="max-width:180px;max-height:220px" hidden><input id="abFileB" type="file" accept="image/jpeg,image/png,image/webp"><input class="in" id="abUrlB" placeholder="HTTPS-ссылка"><label>CTR B, % <input class="in" id="abCtrB" inputmode="decimal"></label><details><summary>Проверить по показам и кликам</summary><label>Показы B<input id="abviewsB" class="in" inputmode="numeric"></label><label>Клики B<input id="abclicksB" class="in" inputmode="numeric"></label><p class="note">Сохраняется рассчитанный CTR. При нуле показов — прочерк.</p></details></div></div><p id="abResult"></p><button class="btn main" id="abSave">Сохранить тест</button><button class="btn" id="abShare42">Сохранить тест для всех</button><div class="card"><h3>Из ChatGPT / Codex</h3><textarea id="abJson" class="in" rows="4" style="width:100%"></textarea><button class="btn" id="abImport">Импорт JSON в браузер</button><button class="btn" id="abJSON42">Импорт JSON из поля для команды</button><input id="abJsonFile" type="file" accept="application/json,.json"><button class="btn" id="abPrompt">Скопировать запрос для Codex</button><a href="https://chatgpt.com/" target="_blank" rel="noopener">Открыть ChatGPT</a></div><p id="abStatus" role="status"></p></div></section>
   <section id="hypotheses" class="pane" hidden><div class="card" style="margin-bottom:16px"><h2>Гипотеза из плана запуска</h2><div class="savebox"><button class="btn main" id="hypManualStart">Открыть выбранный расчёт</button><select id="hypManualList"></select></div><p id="hypManualStatus" role="status"></p><details id="legacy42"><summary>Локальная форма и прежние версии</summary><button type="button" id="localStart422" class="btn">Открыть копию плана локально</button><p class="note" id="localHelp422"></p><div id="localScenario422" hidden class="savebox"><button id="localReset4220" class="btn">Вернуть тариф «До»</button><label><input type="checkbox" id="localZero4220"> Подтверждаю 0 ₽ за заказ «До»</label><button id="localReset4221" class="btn">Вернуть тариф «После»</button><label><input type="checkbox" id="localZero4221"> Подтверждаю 0 ₽ за заказ «После»</label></div><details open><summary>Ручные вводные · до / после</summary><div class="scroll"><table><thead><tr><th>Показатель</th><th>До</th><th>После</th></tr></thead><tbody id="hypManualFields"></tbody></table></div></details><div class="scroll"><table><thead><tr><th>Показатель</th><th>До</th><th>После</th><th>Изменение</th></tr></thead><tbody id="hypManualOutput"></tbody></table></div><input class="in" id="hypManualName" placeholder="Название"><input class="in" id="hypManualNote" placeholder="Комментарий"><button class="btn" id="hypManualSave" disabled>Сохранить локально</button></details></div>
     <div class="card" style="padding:0;overflow:hidden">
-      <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1&v=shb-42.2" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
+      <iframe id="hypothesesFrame" title="Гипотезы SHB" data-src="https://quladun.github.io/reglament/hypotheses/?embedded=1&v=shb-42.3" style="display:block;width:100%;height:1100px;border:0" referrerpolicy="no-referrer"></iframe>
     </div>
   </section>
   <section id="launches" class="pane" hidden>
@@ -609,12 +633,18 @@ const offline42=!document.querySelector('meta[name="launch-spreadsheet"]')?.cont
 const tabKey42=offline42?LS+':tab':'tab';
 let restoreBusy42=true,persistQ42=Promise.resolve(),baseline42='',locked42='',touched42=false;
 const validLocal42=s=>s&&Array.isArray(s.products)&&s.products.every(p=>p&&typeof p==='object');
+function validOrigin423(d,k){
+ if(!validLocal42(d))return false;
+ if(inProject423(d)&&d.products.every(inProject423))return true;
+ if(k===LS)locked42='Основная копия принадлежит другой области доступа. Изменения можно скачать в «Данных».';
+ return false;
+}
 const revision42=v=>v?String(v._shb42rev||v.savedAt||'legacy'):'';
 async function copies42(){
  const found=[];let faults=0;
- try{const d=await DB.get(LS);if(d!=null){if(!validLocal42(d))faults++;else found.push({via:'db',data:d})}}catch{faults++}
+ try{const d=await DB.get(LS);if(d!=null){if(!validOrigin423(d,LS))faults++;else found.push({via:'db',data:d})}}catch{faults++}
  for(const k of offline42?[LS]:[LS,'reglament-zapuska-web-v1']){
-  try{const s=localStorage.getItem(k);if(s){const d=JSON.parse(s);if(!validLocal42(d))faults++;else found.push({via:k,data:d})}}catch{faults++}
+  try{const s=localStorage.getItem(k);if(s){const d=JSON.parse(s);if(!validOrigin423(d,k))faults++;else found.push({via:k,data:d})}}catch{faults++}
  }
  found.sort((a,b)=>(Date.parse(b.data.savedAt)||0)-(Date.parse(a.data.savedAt)||0));
  return {found,faults};
@@ -630,6 +660,7 @@ async function writeLocal42(next){
  if(locked42){$('st').textContent=locked42;return false}
  const run=async()=>{
   const {found,faults}=await copies42();const prev=found[0]?.data;
+  if(locked42)return false;
   if(faults>0&&!found.length&&baseline42){locked42='Не удалось проверить локальную копию. Откройте «Данные» и скачайте свой черновик.';return false}
   if(revision42(prev)!==baseline42){
     await backup42(LS+':conflict:'+next._shb42rev,next);
@@ -669,7 +700,7 @@ async function restoreLocal42(){
     try{replaceS(clone(latest));view=null;all();abList();hypList();$('st').textContent='Открыта локальная копия · '+(latest.savedAt?dt(latest.savedAt):'без даты')}
     catch{replaceS(previous);locked42='Часть данных не читается. Копия сохранена, автовосстановление остановлено.'}
   }
- }finally{restoreBusy42=false;if(locked42)$('st').textContent=locked42}
+ }finally{restoreBusy42=false;if(locked42)$('st').textContent=locked42;syncAccess423()}
 }
 
 // миграция старого формата
@@ -1318,12 +1349,12 @@ function cloudProducts(mp=S.mp,filter=null){
  const out=[],shown=new Set();
  for(let i=0;i<S.products.length;i++){
    const p=S.products[i];if(p.mp!==mp||!cloudVisible(p))continue;
-   const e=cloudOf(p),bound=e&&(p.sharedRevision||workspaceBaseline[e.key]||p.sharedOrigin||!['pw0','pw1'].includes(p.id));
+   const e=cloudOf(p),bound=e&&p.sharedRevision===e.revision;
    if(bound&&shown.has(e.key))continue;
    if(bound)shown.add(e.key);
    if(filter&&!filter(p))continue;
    const desc=[p.name||'Новый товар',p.mp,p.cabinet||p.cabinetId||p.accountId,p.article||p.vendorCode,p.size||p.variant,p.runDate].filter(Boolean).join(' · ');
-   out.push({p,value:String(i),label:desc+(bound?' · №'+e.originRow+' · '+cloudClock(e.ts)+(p.sharedRevision&&p.sharedRevision!==e.revision?' · есть новая версия':''):' · черновик'),remote:bound?e:null});
+   out.push({p,value:String(i),label:desc+(bound?' · №'+e.originRow+' · '+cloudClock(e.ts)+(p.sharedRevision&&p.sharedRevision!==e.revision?' · есть новая версия':''):e?' · местная копия, есть общая версия':' · черновик'),remote:bound?e:null});
  }
  if(workspaceToken)for(const e of workspaceRows.values()){
    if(e.removed||cloudHidden.has(e.key)||e.p.mp!==mp||shown.has(e.key))continue;
@@ -1334,6 +1365,7 @@ function cloudProducts(mp=S.mp,filter=null){
  return out;
 }
 function renderProds(){
+ syncAccess423();
  const sel=$('prodSel'),cal=cloudHere()==='cal',items=cloudProducts(S.mp,cal?calendarEligible42:null),current=String(curIdx());
  const chosen=items.some(x=>x.value===current)&&!cloudSelectionError;
  sel.innerHTML=(chosen?'':'<option value="" selected disabled>'+(items.length?'Выберите товар':cal?'Нет заполненных календарей':'Нет товаров')+'</option>')+items.map(x=>'<option value="'+esc(x.value)+'" '+(chosen&&current===x.value?' selected':'')+'>'+esc(x.label)+'</option>').join('');
@@ -1345,7 +1377,7 @@ function renderProds(){
  $('delProd').disabled=curIdx()<0;
  $('cloudLink').disabled=!cloudOf(LIVE())||!cloudVisible(LIVE());
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mp===S.mp));
- $('sub').textContent='Регламент запуска · 42.2 · '+workspaceProject+' · '+MPN[S.mp];
+ $('sub').textContent='Регламент запуска · 42.3 · '+workspaceProject+' · '+MPN[S.mp];
 }
 
 
@@ -1361,6 +1393,10 @@ function all(){
   $('h').textContent=P().name||'Новый товар';
   renderBanner();renderCat();renderInputs();renderLogiHint();renderPhotos();renderCalc();renderRun();renderNiche();renderSteps();renderHist();renderPres();
 }
+window.addEventListener('message',event=>{
+ if(S.archivePreview||!workspaceSheet||location.origin!=='https://quladun.github.io'||event.origin!==location.origin||event.source!==$('hypothesesFrame')?.contentWindow)return;
+ if(event.data?.type==='SHB_SAVED_LAUNCHES'&&event.data.project==='SHB')cloudList();
+});
 function syncShbMarketplace(){const frame=$('hypothesesFrame');if(frame&&frame.getAttribute('src')){try{frame.contentWindow.postMessage({type:'SHB_MARKETPLACE',marketplace:S.mp},'https://quladun.github.io');}catch(e){}}}
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{++selectionEpoch;cloudBlocked();S.mp=b.dataset.mp;clearPlan42();view=null;all();if(cloudHere()==='cal')cloudWarm();syncShbMarketplace();}));
 $('shbCatalog').addEventListener('click',()=>{showTab('hypotheses');syncShbMarketplace();});
@@ -1385,7 +1421,13 @@ function cloudSetCurrent(i,tab){
 }
 async function cloudOpen(e,tab=cloudHere(),epoch=++selectionEpoch){
  if(!e||e.removed||cloudHidden.has(e.key)||workspaceRows.get(e.key)?.revision!==e.revision)throw Error('Указанная редакция недоступна или в корзине.');
- const i=S.products.findIndex(p=>cloudOf(p)?.key===e.key&&(p.sharedRevision||workspaceBaseline[e.key]||!['pw0','pw1'].includes(p.id)));
+ const i=S.products.findIndex(p=>cloudOf(p)?.key===e.key&&p.sharedRevision===e.revision);
+ if(i<0&&pendingDraft422(e)){
+   await cloudPreview(e);
+   $('similarLaunch').textContent='Актуальная общая версия · ваш черновик сохранён отдельно. Для работы откройте «Сохранённые расчёты» → «Получить версию с сохранением черновика».';
+   $('st').textContent='У вас есть другая версия. Черновик сохранён.';
+   return;
+ }
  if(i>=0){
    cloudSetCurrent(i,tab);
    if(S.products[i].sharedRevision!==e.revision)$('st').textContent=cloudConflict(e,S.products[i].sharedRevision).message;
@@ -1396,9 +1438,13 @@ async function cloudOpen(e,tab=cloudHere(),epoch=++selectionEpoch){
  if(workspaceRows.get(e.key)?.revision!==e.revision)throw cloudConflict(workspaceRows.get(e.key),e.revision);
  if(item.runDate&&!validLaunchDate(item.runDate))throw Error('Строка '+e.row+': неверная дата «'+item.runDate+'». Оригинал доступен в общих файлах.');
  if(item.months.length!==6||item.months.some(m=>!Array.isArray(m)||m.length<2))throw Error('Строка '+e.row+': не хватает шести пар плана и ДРР.');
- const p=cloudBind(item,e);S.products.push(p);
+ const p=cloudBind(item,e);
+ // Unbound pw0 / pw1 placeholders were shipped in old files. They are distinct from real shared rows.
+ const placeholder=S.products.find(o=>o.mp===p.mp&&o.id===p.id&&looseTemplate423(o));
+ if(placeholder)placeholder.id=crypto.randomUUID();
+ S.products.push(p);
  try{fix();cloudSetCurrent(S.products.length-1,tab);}
- catch(err){S.products.pop();throw Error('Строка '+e.row+': '+err.message);}
+ catch(err){S.products.pop();if(placeholder)placeholder.id=p.id;throw Error('Строка '+e.row+': '+err.message);}
 }
 async function cloudSelect(value,tab=cloudHere()){
  const epoch=++selectionEpoch;
@@ -1531,7 +1577,163 @@ function rememberWorkspace(key,revision){
   workspaceBaseline[key]=revision;
   try{localStorage.setItem(baselineKey,JSON.stringify(workspaceBaseline));}catch(e){}
 }
+// Keep the shared journal and the private TrueStats permissions independent.
+function syncAccess423(){
+ const bar=$('savedBar423');if(!bar)return;
+ const signed=!!workspaceToken&&activeSession423===workspaceToken;
+ bar.hidden=!!S.archivePreview;
+ const open=$('connect423'),saved=$('save'),out=$('savedText423');
+ const rows=signed?[...workspaceRows.values()]:[];
+ const visible=rows.filter(e=>!e.removed&&!cloudHidden.has(e.key));
+ const bins=rows.filter(e=>e.removed).length,hidden=rows.length-bins-visible.length;
+ const wb=visible.filter(e=>e.p.mp==='WB').length;
+ const info='Общие расчёты · WB '+wb+' · Ozon '+(visible.length-wb)+(hidden?' · скрыто здесь '+hidden:'')+(bins?' · в корзине '+bins:'');
+ open.hidden=!workspaceSheet;open.disabled=workspaceBusy;
+ open.textContent=signed?'Открыть общие ('+visible.length+')':'Войти и открыть расчёты';
+ out.textContent=signed?info+(cloudDenied?' · только чтение':''):workspaceSheet?'Сейчас видны только черновики этого браузера. Для общих расчётов войдите в календарь SHB.':'Локальный файл. Общие расчёты доступны на сайте SHB.';
+ $('cloudTotals423').textContent=(signed?info+' · редакций '+cloudChain.size+'. ':'')+'Вход в календарь запусков и доступ к закрытому каталогу TrueStats проверяются отдельно.';
+ if(!S.archivePreview)saved.textContent=signed&&!cloudDenied?'Сохранить товар для всех и скачать':'Сохранить локально и скачать';
+}
+function resetCloud423(){
+ $('cloudMP').value='';$('cloudMode').value='active';$('cloudSearch').value='';
+}
+$('connect423').onclick=()=>{
+ if(workspaceBusy)return;
+ cloudList();
+ if(!workspaceToken)$('launchConnect').click();
+};
+$('resetFilter423').onclick=()=>{resetCloud423();cloudRender(true)};
+function localScope423(k){
+ if(typeof k!=='string')return false;
+ if(k===LS)return true;
+ if(!offline42&&['reglament-zapuska-web-v1','reglament-zapuska-v1'].includes(k))return true;
+ return k.startsWith(LS+':')&&/^(before42|before422|conflict|before-refresh|import|restore423):/.test(k.slice(LS.length+1));
+}
+async function localKeys423(){
+ const db=await DB.open();
+ try{return await new Promise((ok,fail)=>{
+  const r=db.transaction('kv').objectStore('kv').getAllKeys();
+  r.onsuccess=()=>ok(r.result.filter(localScope423));r.onerror=()=>fail(r.error);
+ })}finally{db.close()}
+}
+function inProject423(p){
+ return p&&typeof p==='object'&&(!p.project||['SHB',workspaceProject].includes(p.project))&&
+ (!p.sharedOrigin||p.sharedOrigin.project===workspaceProject&&(!workspaceSheet||p.sharedOrigin.file===workspaceSheet));
+}
+async function findLocal423(){
+ const items=[],seen=new Set();let faults=0;
+ function push(p,kind,origin,ts,idx=-1,source=null){
+  if(!inProject423(p)||!baseShape42(p)||!['WB','Ozon'].includes(p.mp||'WB'))return;
+  const untouched=!p.name||/^новый товар$/i.test(String(p.name).trim());
+  if(untouched&&!p.price&&!p.history?.length&&!p.photos?.length&&!p.runDate&&!p.months.some(x=>x[0]>0)&&!Object.keys(p.days||{}).length)return;
+  const raw=cloudCanon(p);if(seen.has(raw))return;seen.add(raw);
+  const mp=p.mp||'WB',when=ts||p.history?.at(-1)?.ts;
+  items.push({p,kind,origin,idx,mp,when,raw,source,label:[mp,p.name||'Без названия',p.article||p.vendorCode,p.accountId,p.id,p.sharedRevision].filter(Boolean).join(' · ')});
+ }
+ function read(v,k,live=false){
+  if(!inProject423(v))return;
+  const legacy=k==='reglament-zapuska-v1'||k==='reglament-zapuska-web-v1';
+  const origin=live?'На экране':legacy?'Прежняя версия':k===LS?'Браузер':k.includes(':conflict:')?'Конфликт вкладок':k.includes(':import:')?'До импорта':k.includes(':before-refresh:')?'До обновления':k.includes(':restore423:')?'До восстановления':'Резервная копия';
+  const kind=live?'work':legacy?'legacy':'backup';
+  if(baseShape42(v))push(v,kind,origin,v.savedAt);
+  for(const field of ['manualHypotheses','hypotheses'])if(Array.isArray(v[field]))for(const h of v[field]){
+   if(!h?.id||!inProject423(h)||!h.name||!Array.isArray(h.result)&&!Array.isArray(h.h))continue;
+   const raw=cloudCanon(h);if(seen.has(raw))continue;seen.add(raw);
+   const mp=h.mp||h.marketplace||'SHB';
+   items.push({p:h,kind,origin,idx:-1,mp,when:h.savedAt,raw,hyp:true,label:[mp,'Гипотеза',h.name,h.id].join(' · ')});
+  }
+  if(Array.isArray(v.products))v.products.forEach((p,i)=>push(p,kind,origin,v.savedAt,live?i:-1));
+  if(Array.isArray(v.localBin42))for(const p of v.localBin42)push(p,'bin','Корзина',v.savedAt);
+  if(Array.isArray(v.recovered422))for(const h of v.recovered422)push(h?.product,'backup','До обновления',h?.savedAt);
+ }
+ read(S,LS,true);
+ let keys=[LS];
+ try{keys=[...new Set([LS,...await localKeys423()])]}catch{faults++}
+ for(const k of keys)try{read(await DB.get(k),k)}catch{faults++}
+ try{
+  const lsKeys=new Set([LS,...(offline42?[]:['reglament-zapuska-web-v1','reglament-zapuska-v1'])]);
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(localScope423(k))lsKeys.add(k)}
+  for(const k of lsKeys)try{const raw=localStorage.getItem(k);if(raw)read(JSON.parse(raw),k)}catch{faults++}
+ }catch{faults++}
+ return {items,faults};
+}
+let localResult423={items:[],faults:0},scan423=0;
+function foundLocal423(){
+ const root=$('localRows423');root.replaceChildren();
+ const query=$('localSearch423').value.trim().toLowerCase(),src=$('localSource423').value;
+ const {items,faults}=localResult423;
+ const shown=items.filter(r=>(!src||r.kind===src)&&r.label.toLowerCase().includes(query));
+ $('recoveryStatus423').textContent='Показано '+shown.length+' из '+items.length+(faults?' · часть хранилища недоступна. Проверьте другой профиль и скачанные файлы.':'');
+ for(const r of shown){
+  const row=document.createElement('div'),more=document.createElement('div'),buttons=document.createElement('div');
+  row.className='item423';buttons.className='actions423';more.className='note';
+  row.textContent=[r.mp,r.p.name||'Без названия',r.p.article||r.p.vendorCode,r.p.id].filter(Boolean).join(' · ');
+  more.textContent=r.origin+' · '+cloudClock(r.when)+' · снимков '+(r.p.history?.length||0)+' · фото '+(r.p.photos?.length||0);
+  const button=(title,fn)=>{
+   const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=title;
+   b.onclick=async()=>{b.disabled=true;try{await fn()}catch(err){$('recoveryStatus423').textContent=err.message}finally{b.disabled=false}};
+   buttons.append(b);
+  };
+  if(r.hyp){
+   more.textContent='Гипотеза · '+r.origin+' · '+cloudClock(r.when)+' · откройте скачанный JSON в разделе «Гипотезы».';
+   button('Скачать гипотезу',()=>downloadState('SHB-hyp.json',JSON.stringify({...r.p,project:'SHB'},null,2),'application/json'));
+   row.append(more,buttons);root.append(row);continue;
+  }
+  button(r.idx>=0?'Открыть':'Восстановить локально',()=>recoverLocal423(r));
+  button('Скачать JSON',()=>downloadState('SHB_расчёт.json',JSON.stringify({project:'SHB',products:[r.p]},null,2),'application/json'));
+  row.append(more,buttons);root.append(row);
+ }
+}
+async function recoverLocal423(r){
+ if(S.archivePreview||view||cloudPublishing||importRunning422||workspaceBusy)throw Error('Закройте просмотр и дождитесь завершения операции.');
+ if(r.idx>=0){
+  if(S.products[r.idx]!==r.p||!cloudVisible(r.p))throw Error('Обновите поиск и проверьте скрытые записи.');
+  cloudSetCurrent(r.idx,'calc');$('recovery423').close();return;
+ }
+ const state=cloudCanon(S),p=clone(r.p);
+ if(!inProject423(p)||!baseShape42(p)||cloudCanon(p)!==r.raw)throw Error('Копия изменилась. Обновите список.');
+ if(!p.mp)p.mp='WB';
+ if(!p.id||looseTemplate423(p))p.id='f-'+await abDigest(new TextEncoder().encode(r.raw));
+ const matches=S.products.filter(z=>z.mp===p.mp&&String(cloudSourceId(z))===String(cloudSourceId(p))&&!looseTemplate423(z));
+ if(matches.length>1)throw Error('Открыто несколько копий с этим ID. Скачайте JSON для сравнения.');
+ const prev=matches[0];
+ if(!cloudVisible(p))throw Error('Сначала верните скрытый товар из корзины или раздела «Скрытые на устройстве».');
+ if(prev&&cloudCanon(prev)===cloudCanon(p)){cloudSetCurrent(S.products.indexOf(prev),'calc');$('recovery423').close();return}
+ if(!confirm('Восстановить только в этом браузере?\n'+[p.name,p.mp,r.origin,cloudClock(r.when),p.id].join(' · ')+'\n'+(prev?'Текущий черновик останется в резервных копиях. ':'')+'Общая таблица не изменится.'))return;
+ if(state!==cloudCanon(S)||cloudPublishing||importRunning422||view)throw Error('Вводные изменились. Повторите поиск.');
+ const old=clone(S);
+ if(!await backup42(LS+':restore423:'+crypto.randomUUID(),old))throw Error('Нет места для резерва. Скачайте JSON выбранной версии.');
+ if(state!==cloudCanon(S)||cloudPublishing||importRunning422||view)throw Error('Вводные изменились. Повторите поиск.');
+ try{
+  const index=prev?S.products.indexOf(prev):S.products.length;
+  if(prev&&looseTemplate423(prev))throw Error();
+  const pattern=S.products.find(z=>z.mp===p.mp&&z.id===p.id&&looseTemplate423(z));
+  if(pattern)pattern.id=crypto.randomUUID();
+  S.products[index]=p;
+  const bin=S.localBin42?.findIndex(x=>cloudCanon(x)===r.raw)??-1;
+  if(bin>=0)S.localBin42.splice(bin,1);
+  ++selectionEpoch;fix();cloudSetCurrent(index,'calc');
+ }catch(err){replaceS(old);all();throw Error('Версия не открывается. Рабочая копия сохранена. Скачайте JSON.')}
+ $('recovery423').close();
+ const ok=await persist();
+ $('st').textContent=ok?'Восстановлено локально. Общий расчёт не менялся.':'Копия открыта на экране. Скачайте JSON в разделе «Данные».';
+}
+async function showRecovery423(){
+ const ticket=++scan423;
+ if($('cloudDialog').open)$('cloudDialog').close();
+ if(!$('recovery423').open)$('recovery423').showModal();
+ $('localSearch423').value='';$('localSource423').value='';$('localRows423').replaceChildren();
+ $('recoveryStatus423').textContent='Ищу копии на этом устройстве…';
+ try{await localRestore;const list=await findLocal423();if(ticket===scan423){localResult423=list;foundLocal423()}}
+ catch(e){$('recoveryStatus423').textContent='Не удалось прочитать часть копий. Проверьте настройки браузера.'}
+}
+for(const id of ['rescan423','device423','dataLocal423','openLocal423'])$(id).onclick=showRecovery423;
+$('closeLocal423').onclick=()=>$('recovery423').close();
+$('recovery423').addEventListener('close',()=>{++scan423;localResult423={items:[],faults:0};$('localRows423').replaceChildren()});
+$('localSource423').onchange=foundLocal423;$('localSearch423').oninput=foundLocal423;
+
 function setWorkspaceControls(){
+  syncAccess423();
   $('launchConnect').hidden=!workspaceClient||!workspaceSheet||!!workspaceToken;
   $('launchRefresh').hidden=!workspaceToken;
   $('launchSync').hidden=!workspaceToken||cloudDenied;
@@ -1554,7 +1756,7 @@ async function workspaceRequest(range,init={},suffix=''){
     cache:'no-store',...init,headers:{Authorization:'Bearer '+workspaceToken,...init.headers}
   });
   if(res.status===401){
-    workspaceToken='';
+    workspaceToken='';activeSession423='';syncAccess423();
     cloudCache.clear();cloudLoads.clear();renderProds();if($('cloudDialog').open)cloudRender(true);
     throw Error('Сеанс Google истёк. Войдите снова.');
   }
@@ -1563,14 +1765,15 @@ async function workspaceRequest(range,init={},suffix=''){
   return res.json();
 }
 // SHB • совместимое чтение журнала. A:H — индекс, I:CB — отдельная запись.
-let cloudChain=new Map(), cloudJournal=[], cloudDenied=false, cloudWarmRun=null;
+let cloudChain=new Map(),activeSession423='', cloudJournal=[], cloudDenied=false, cloudWarmRun=null;
 const cloudCache=new Map(), cloudLoads=new Map(), cloudLocalKey=baselineKey+':hidden-v42';
 let cloudHidden=new Set();
 try{cloudHidden=new Set(JSON.parse(localStorage.getItem(cloudLocalKey)||'[]'));}catch{}
 const cloudClock=v=>Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'medium'}):'без даты';
 const cloudCanon=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const cloudSourceId=p=>p.sharedOrigin?.file===workspaceSheet&&p.sharedOrigin?.id!=null?p.sharedOrigin.id:p.sharedOriginalId??p.id;
-const cloudOf=p=>{if(!p||!workspaceToken||p.sharedOrigin?.file&&p.sharedOrigin.file!==workspaceSheet)return;
+const looseTemplate423=p=>p&&['pw0','pw1'].includes(String(p.id))&&!p.sharedRevision&&!p.sharedOrigin&&!p.sharedOriginalId;
+const cloudOf=p=>{if(!p||!workspaceToken||looseTemplate423(p)||p.sharedOrigin?.file&&p.sharedOrigin.file!==workspaceSheet)return;
  const e=workspaceRows.get(workspaceKey(workspaceProject,cloudSourceId(p)));return e?.p.mp===p.mp?e:undefined;};
 const cloudVisible=p=>{const e=cloudOf(p);return !e?!p?.calendarRemoved:!(e.removed||cloudHidden.has(e.key));};
 const cloudHere=()=>document.querySelector('.pane:not([hidden])')?.id||'calc';
@@ -1602,8 +1805,9 @@ async function readWorkspace(){
  if(!session||session!==workspaceToken)throw Error('Сеанс Google изменился.');
  const {active,revisions,skipped}=cloudParse(values);
  if(values.length<cloudJournal.length||cloudJournal.some((line,i)=>line!==JSON.stringify(values[i])))throw Error('Журнал изменён или прочитан не полностью. Список не обновлён. Повторите после проверки доступа.');
- const old=cloudJournal.length;cloudJournal=values.map(x=>JSON.stringify(x));cloudChain=revisions;workspaceRows=active;
- if(old!==values.length){
+ const old=cloudJournal.length,renewed=activeSession423!==session;
+ activeSession423=session;cloudJournal=values.map(x=>JSON.stringify(x));cloudChain=revisions;workspaceRows=active;
+ if(old!==values.length||renewed){
    renderProds();if($('cloudDialog')?.open)cloudRender();
    if(cloudHere()==='cal')cloudWarm();
    if(LIVE()&&!cloudVisible(LIVE()))cloudBlocked('Эта запись скрыта или в корзине. Локальная работа сохранена.');
@@ -1684,7 +1888,7 @@ async function cloudOperation(p,parent){
  return hash.slice(0,8)+'-'+hash.slice(8,12)+'-5'+hash.slice(13,16)+'-8'+hash.slice(17,20)+'-'+hash.slice(20,32);
 }
 function cloudConflict(e,base){
- return Error('Конфликт редакций. Ваш исходник '+cloudClock(cloudChain.get(base)?.ts)+', общая версия '+cloudClock(e?.ts)+' МСК. Обе работы сохранены. Откройте «Общие файлы» для сравнения.');
+ return Error('Конфликт редакций. Ваш исходник '+cloudClock(cloudChain.get(base)?.ts)+', общая версия '+cloudClock(e?.ts)+' МСК. Обе работы сохранены. Откройте «Сохранённые расчёты» для сравнения.');
 }
 async function saveWorkspaceProduct(project,product,parent,mode='save',event=null){
  const permit=workspaceToken,copy=clone(product);
@@ -1829,7 +2033,7 @@ function cloudCount(){
  $('cloudDevice').textContent=mode==='local'?'Показать на этом устройстве':'Скрыть на этом устройстве';
 }
 function cloudRender(reset=false){
- if(reset)cloudPicked.clear();
+ syncAccess423();if(reset)cloudPicked.clear();
  const mode=$('cloudMode').value,mp=$('cloudMP').value,query=$('cloudSearch').value.trim().toLowerCase(),rows=$('cloudRows');
  $('cloudLogin').hidden=!!workspaceToken;$('cloudRefresh').hidden=!workspaceToken;
  cloudFiltered=workspaceToken?[...workspaceRows.values()].filter(e=>{
@@ -1838,7 +2042,7 @@ function cloudRender(reset=false){
  }).sort((a,b)=>b.row-a.row):[];
  const keys=new Set(cloudFiltered.map(e=>e.revision));for(const k of cloudPicked)if(!keys.has(k))cloudPicked.delete(k);
  rows.replaceChildren();
- if(!cloudFiltered.length)rows.textContent=workspaceToken?'Нет записей по фильтру':'Войдите в Google для чтения общих записей SHB.';
+ if(!cloudFiltered.length)rows.textContent=workspaceToken?'Нет записей по фильтру. Нажмите «Сбросить фильтры» или проверьте раздел «Скрытые на устройстве».':'Общие расчёты ещё не загружены. Войдите через Google с почтой, у которой есть доступ к общему календарю SHB.';
  for(const e of cloudFiltered){
   const row=document.createElement('div'),label=document.createElement('label'),check=document.createElement('input');
   check.type='checkbox';check.checked=cloudPicked.has(e.revision);
@@ -1846,7 +2050,7 @@ function cloudRender(reset=false){
   label.append(check,' '+cloudDisplay(e)+' · '+e.p.id.slice(-8));row.append(label);
   function button(txt,fn){const b=document.createElement('button');b.className='btn';b.textContent=txt;b.onclick=async()=>{try{await fn();}catch(err){$('cloudInfo').textContent=err.message;}};row.append(b);}
   if(mode==='active'){
-   button('Открыть',()=>{$('cloudDialog').close();return cloudSelect('cloud:'+e.revision,cloudHere()==='data'?'calc':cloudHere());});
+   button(pendingDraft422(e)?'Общий оригинал':'Открыть',()=>{$('cloudDialog').close();return cloudSelect('cloud:'+e.revision,['data','ab','rules'].includes(cloudHere())?'calc':cloudHere());});
    button('Ссылка',()=>cloudLink(e));
    if(pendingDraft422(e))button('Получить версию с сохранением черновика',()=>resolveDraft422(e));
    if(!cloudDenied)button('Удалить товар',()=>cloudMutate([e]));
@@ -1879,7 +2083,7 @@ async function cloudPreview(e){
  if(!$('launchDialog').open)$('launchDialog').showModal();
 }
 function cloudList(){
- cloudRender(true);if(!$('cloudDialog').open)$('cloudDialog').showModal();
+ resetCloud423();cloudRender(true);if(!$('cloudDialog').open)$('cloudDialog').showModal();
 }
 function cloudRescan(){
  renderProds();if(!$('launches').hidden)renderLaunches();
@@ -1909,7 +2113,7 @@ $('cloudDevice').onclick=()=>{
  for(const e of cloudFiltered)if(cloudPicked.has(e.revision)){if(unhide)next.delete(e.key);else next.add(e.key);}
  try{localStorage.setItem(cloudLocalKey,JSON.stringify([...next]));cloudHidden=next;cloudRescan();}catch{$('cloudInfo').textContent='Не удалось изменить локальную видимость.';}
 };
-$('cloudManage').onclick=cloudList;$('cloudBrowse').onclick=cloudList;
+$('cloudManage').onclick=()=>{cloudList();$('cloudMode').value='bin';cloudRender(true)};$('cloudBrowse').onclick=cloudList;
 $('cloudLink').onclick=()=>cloudLink(cloudOf(LIVE()));
 $('cloudCancel').onclick=()=>$('cloudDialog').close();
 $('cloudHyp').onclick=()=>{$('cloudDialog').close();showTab('hypotheses');};
@@ -1953,7 +2157,7 @@ $('launchConnect').addEventListener('click',()=>workspaceTask(async()=>{
     });
     client.requestAccessToken({prompt:''});
   });
-  try{await readWorkspace();}catch(e){workspaceToken='';throw e;}
+  try{await readWorkspace();}catch(e){workspaceToken='';activeSession423='';cloudCache.clear();cloudLoads.clear();renderProds();throw e;}
   await localRestore;cloudDenied=false;await cloudRoute();
   return 'Google Workspace подключён. Общие записи загружены.';
 }));
@@ -2333,7 +2537,7 @@ async function cloudPublish(){
    const verified=prepareLaunch42(current);
    if(verified.runDate&&!validLaunchDate(verified.runDate))throw Error('Проверьте дату запуска.');
    const why=validateLaunch42(verified);if(why)throw Error(why);
-   if(!verified.id||['pw0','pw1'].includes(verified.id)&&!verified.sharedRevision&&!workspaceBaseline[workspaceKey(workspaceProject,verified.id)])verified.id=crypto.randomUUID();
+   if(!verified.id||looseTemplate423(verified))verified.id=crypto.randomUUID();
    Object.assign(current,verified);
    if(current.calendarDraft)current.calendarDraft=false;
    snapshotAll(note);
@@ -2341,8 +2545,8 @@ async function cloudPublish(){
    copy=clone(current);
    const base=copy.sharedRevision||'';
    local=await persist();
-   if(!workspaceToken||!workspaceSheet){
-     cloudDownload(copy);msg.textContent=(local?'Сохранено в браузере. ':'Не удалось записать в браузер. ')+'Файл скачан. '+(workspaceSheet?'Для общей записи войдите в Google и повторите сохранение.':'Общая запись недоступна в автономном файле.');
+   if(!workspaceToken||!workspaceSheet||cloudDenied||activeSession423!==workspaceToken){
+     syncAccess423();cloudDownload(copy);msg.textContent=(local?'Только в этом браузере. ':'Не удалось записать в браузер. ')+'Файл скачан. '+(cloudDenied?'Для общей записи нужен доступ редактора к календарю SHB.':workspaceSheet?'Для общей записи войдите в Google и повторите сохранение.':'Общая запись недоступна в автономном файле.');
      return;
    }
    if(!local)throw Error('Недостаточно места для надёжной локальной записи. Общая запись отменена.');
@@ -2352,7 +2556,7 @@ async function cloudPublish(){
      p.id=original;
      const revision=await saveWorkspaceProduct(workspaceProject,p,base);
      const entry=cloudChain.get(revision);
-     if(workspaceRows.get(entry.key)?.revision!==revision)throw Error('Повтор подтверждён, но уже есть новая версия. Заберите её в «Общих файлах» с сохранением своего черновика.');
+     if(workspaceRows.get(entry.key)?.revision!==revision)throw Error('Повтор подтверждён, но уже есть новая версия. Заберите её в «Сохранённых расчётах» с сохранением своего черновика.');
      cloudBind(copy,entry);copy.id=original;
      if(S.products.includes(current)){
        cloudBind(current,entry);if(current.id!==original)current.id=original;
@@ -2512,7 +2716,7 @@ async function abApi42(path,body){
  if(!workspaceSheet||!token)throw Error('Войдите через Google в проект SHB.');
  const response=await fetch(workspaceBase.slice(0,-8)+path,{cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
  if(workspaceToken!==token)throw Error('Изменился сеанс Google.');
- if(response.status===401){workspaceToken='';setWorkspaceControls();throw Error('Сеанс Google истёк. Войдите повторно.');}
+ if(response.status===401){workspaceToken='';activeSession423='';cloudCache.clear();cloudLoads.clear();renderProds();setWorkspaceControls();throw Error('Сеанс Google истёк. Войдите повторно.');}
  if(response.status===403)throw Error('Нет доступа к АБ-тестам. Проверьте права Google на запись или чтение.');
  if(!response.ok)throw Error('Ошибка Google Sheets ('+response.status+'). Проверьте список перед повтором.');
  return response.json();
@@ -2805,7 +3009,7 @@ all();
 try{const t=S.initialTab||new URLSearchParams(location.search).get('tab')||localStorage.getItem(tabKey42);if(t)showTab(t);}catch(e){if(S.initialTab)showTab(S.initialTab);}
 const localRestore=LOCAL?restoreLocal42():Promise.resolve();
 (async()=>{try{art=window.claude&&await window.claude.use('artifact');}catch(e){art=null;}
-  if(S.archivePreview){for(const id of ['save','cloudManage','cloudBrowse','cloudLink','addProd','delProd','impLbl','dataConnect','dataRefresh'])$(id).hidden=true;return;}if(!art){$('save').textContent=workspaceSheet?'Сохранить товар для всех и скачать':'Сохранить и скачать';canSave=true;}})();
+  if(S.archivePreview){for(const id of ['openLocal423','dataLocal423','savedBar423','save','cloudManage','cloudBrowse','cloudLink','addProd','delProd','impLbl','dataConnect','dataRefresh'])$(id).hidden=true;return;}if(!art){syncAccess423();canSave=true;}})();
 })();
 </script>
 </body></html>
